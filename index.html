@@ -306,11 +306,6 @@ const sameSet = (a,b) => a.size===b.size && [...a].every(x=>b.has(x));
 let D = null, M = null;
 let tab = location.hash==='#admin' ? 'admin' : 'me';
 let me = ls.get('fast_nome');
-{ // link pessoal: ?j=Nome já abre no nome da pessoa
-  const jp = new URLSearchParams(location.search).get('j');
-  if (jp) { me = jp; ls.set('fast_nome', jp); history.replaceState(null, '', location.pathname + location.hash); }
-}
-const linkDe = n => location.origin + location.pathname + '?j=' + encodeURIComponent(n);
 let sessionBooked = [], planArmed = false;
 const msgJogos = (ms, titulo) => {
   const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
@@ -748,9 +743,7 @@ function vAdmJogadores(){
     <form class="addp" data-addg="${g}"><input id="add-${g}" placeholder="Nome do jogador" autocomplete="off"><button class="btn ghost">Adicionar</button></form></div>`).join('')}</div>
   <div class="row"><button class="btn ghost" data-act="gadd">+ Novo grupo</button></div>
   <p class="note">Pra corrigir um nome, é só editar. Os jogos e horários da pessoa continuam.</p>
-  ${saveBtn('Salvar jogadores')}
-  ${M.players.some(x=>x.camp===edCamp && x.grupo) ? `<div class="card"><h3>Links pessoais</h3><p class="note" style="margin-top:0">Mande no privado de cada um. O link já abre no nome da pessoa, sem precisar procurar na lista.</p>
-    ${M.players.filter(x=>x.camp===edCamp && x.grupo).sort((a,b)=>a.grupo.localeCompare(b.grupo)||a.nome.localeCompare(b.nome)).map(x=>`<div class="mv"><span>${esc(x.nome)} <small style="color:var(--mute)">· Grupo ${esc(x.grupo)}</small></span><button class="btn ghost sm" data-act="plink" data-n="${esc(x.nome)}">Copiar</button></div>`).join('')}</div>` : ''}`;
+  ${saveBtn('Salvar jogadores')}`;
 }
 
 /* Estrutura automática: menor potência de 2 que caiba os 1ºs; o resto da chave vem dos melhores 2ºs.
@@ -920,7 +913,6 @@ document.addEventListener('click', async e=>{
     render(); if (ok) celebrar(`${itens.length} jogos marcados!`, 'Agora é só copiar a mensagem e avisar o grupo.', false); }
   else if (a==='msgnovos') copiar(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'), 'Mensagem copiada. É só colar no grupo.');
   else if (a==='msgsemana') copiar(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'), 'Agenda copiada. É só colar no grupo.');
-  else if (a==='plink') { const n = t.dataset.n; copiar(`Oi, ${n.split(' ')[0]}! Este é o seu link do ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${linkDe(n)}\nAbre, marca os horários em que você pode jogar e pronto. O organizador confirma os jogos.`, 'Link de '+n.split(' ')[0]+' copiado'); }
   else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
   else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou pra fila.'); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
