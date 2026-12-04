@@ -103,6 +103,8 @@ h2:first-child{margin-top:4px}
 .day .d{border:0;background:none;text-align:left;padding:12px 0 0;font:inherit;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;align-self:start}
 .day .d[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
 .slot.opp:not(.on){border:2px solid var(--acc)}
+.who2{display:block;font-size:11px;font-weight:600;color:var(--acc);line-height:1.1;margin-top:1px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slot.on .who2{color:#fdba74}
 .slot.opp.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc)}
 .legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:-4px 0 10px}
 .legend i{width:14px;height:14px;border:2px solid var(--acc);border-radius:4px;flex:none}
@@ -266,7 +268,7 @@ async function api(req){
     catch(e){ last = e; }
     finally { clearTimeout(timer); }
   }
-  if (!r) { const e = new Error(last?.name==='AbortError' ? 'A planilha demorou demais pra responder. Tente de novo.' : 'Sem conexão com a planilha. Tente de novo.'); e.net = true; throw e; }
+  if (!r) { const e = new Error(last?.name==='AbortError' ? 'Demorou demais pra responder. Tente de novo.' : 'Sem conexão. Tente de novo.'); e.net = true; throw e; }
   const j = await r.json();
   if (j.ok === false) throw new Error(j.erro || 'Erro no servidor');
   return j;
@@ -427,10 +429,13 @@ function vMe(){
     if (m.status==='marcado') return `<small>${esc(m.fase)} · ${esc(m.camp)}</small>`;
     if (m.status==='fim') { const s = m.a===me ? `${m.ga} × ${m.gb}` : `${m.gb} × ${m.ga}`; return `<small class="${m.winner===me?'ok':''}">${m.winner===me?'Vitória':'Derrota'} ${s} · ${esc(m.fase)}</small>`; }
     if (m.status==='espera') return `<small>${esc(m.fase)} · depende de outros jogos</small>`;
-    const od = M.disp[oppN(m)];
-    if (!od?.size) return `<small>${esc(oppN(m).split(' ')[0])} ainda não marcou horários</small>`;
+    const o1 = oppN(m).split(' ')[0], od = M.disp[oppN(m)], dirty = !sameSet(draft, saved);
+    if (!saved.size && !draft.size) return `<small class="acc">Marque seus horários aqui embaixo</small>`;
+    if (!od?.size) return `<small>${esc(o1)} ainda não marcou horários</small>`;
     const c = freeFor(m).filter(k=>draft.has(k) && od.has(k)).length;
-    return c ? `<small class="ok">${c} horário${c===1?'':'s'} em comum</small>` : `<small class="acc">Nenhum horário em comum ainda</small>`;
+    if (!c) return `<small class="acc">Nenhum horário de vocês bate ainda. Marque mais opções</small>`;
+    if (dirty) return `<small class="ok">${c} horário${c===1?'':'s'} em comum. Salve pra valer</small>`;
+    return `<small class="ok">${c} horário${c===1?'':'s'} em comum · falta só o organizador confirmar</small>`;
   };
   const when = m => {
     if (m.status==='marcado') { const [d,h] = m.slot.split(' '); return `<div class="when">${esc(dayShort(d))}<b>${esc(h)}</b></div>`; }
@@ -448,7 +453,8 @@ function vMe(){
   let out = `<div class="who"><span>Olá, <b>${esc(me)}</b></span><button class="link" data-act="logout">Não sou eu</button></div>
   ${pos}
   <h2>Seus jogos</h2>
-  ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}`;
+  ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}
+  ${!mine.some(m=>!/^G/.test(m.code)) && M.kos[p.camp] && Object.keys(M.kos[p.camp]).length && !(G && G.complete && G.first!==me && G.second!==me) ? `<p class="note">Se você se classificar, os jogos das próximas fases aparecem aqui assim que forem definidos.</p>` : ''}`;
 
   // disponibilidade: uma vez por pessoa, vale pra todos os jogos (atuais e futuros)
   const sent = saved.size>0 && sameSet(draft, saved);
@@ -459,11 +465,11 @@ function vMe(){
   const vis = dk.filter(d=>d < lim);
   out += `<h2>Quando você pode jogar?</h2>
   ${sent ? `<p class="ok-line">✓ Horários salvos. Eles valem pra todos os seus jogos, agora e nas próximas fases.</p>` : `<p class="lead">Marque uma vez todos os horários que dão certo pra você no campeonato. Vale pra todos os seus jogos, agora e nas próximas fases. Toque no dia pra marcar o dia inteiro.</p>`}
-  ${opps.length ? `<p class="legend"><i></i>Borda laranja: ${opps.map(n=>esc(n.split(' ')[0])).join(' e ')} também pode${opps.length>1?'m':''}</p>` : ''}
+  ${opps.length ? `<p class="legend"><i></i>Em laranja: quem também pode nesse horário</p>` : ''}
   <div class="days">${vis.map(d=>{ const all = days[d].every(k=>draft.has(k));
     return `<div class="day"><button class="d" data-act="day" data-d="${d}" aria-pressed="${all}">${esc(dayName(d))}<small>${esc(ddmm(d))}</small></button><div class="slots">${days[d].map(k=>{
     const on = draft.has(k), o = oppAt(k);
-    return `<button class="slot${on?' on':''}${o.length?' opp':''}" data-act="slot" data-k="${k}" aria-pressed="${on}" ${o.length?`title="${esc(o.join(', '))} também pode"`:''}>${k.slice(11)}</button>`;
+    return `<button class="slot${on?' on':''}${o.length?' opp':''}" data-act="slot" data-k="${k}" aria-pressed="${on}">${k.slice(11)}${o.length?`<span class="who2">${o.map(n=>esc(n.split(' ')[0])).join(' · ')}</span>`:''}</button>`;
   }).join('')}</div></div>`; }).join('') || '<p>Não há horários livres no período.</p>'}</div>
   ${vis.length < dk.length ? `<button class="btn ghost more" data-act="more">Ver mais dias</button>` : ''}`;
   return out;
@@ -794,7 +800,7 @@ document.addEventListener('click', async e=>{
   else if (a==='day') { const ks = M.free.filter(k=>k.startsWith(t.dataset.d)); const all = ks.every(k=>draft.has(k)); ks.forEach(k=>all ? draft.delete(k) : draft.add(k)); render(); }
   else if (a==='more') { showDays += 7; render(); }
   else if (a==='undo') { draft = new Set(M.disp[me]||[]); render(); }
-  else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários estão na planilha.'); if (ok) { draft = null; render(); } }
+  else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários foram guardados.'); if (ok) { draft = null; render(); } }
   else if (a==='camp') { campSel = t.dataset.c; render(); }
   else if (a==='sel') { adminSel[id] = t.dataset.k; render(); }
   else if (a==='book') { const m = M.matches.find(x=>x.id===id), k = adminSel[id] || (common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y))[0]); if (!k) return;
@@ -847,7 +853,7 @@ async function load(){
   let cached = null;
   if (!DEMO) { try { cached = JSON.parse(ls.get(CK) || 'null'); } catch(e){} }
   if (cached) { setD(cached, false); render(); }
-  const timer = setTimeout(()=>{ if (!D) { const w = $('.warm p'); if (w) w.textContent = 'A planilha está demorando um pouco…'; } }, 12000);
+  const timer = setTimeout(()=>{ if (!D) { const w = $('.warm p'); if (w) w.textContent = 'Está demorando um pouquinho…'; } }, 12000);
   try { setD(await api()); render(); }
   catch(e){ if (!cached) { $('#app').innerHTML = `<div class="card"><b>Não consegui carregar os dados.</b><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; return; } }
   finally { clearTimeout(timer); }
