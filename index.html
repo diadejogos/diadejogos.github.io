@@ -42,7 +42,6 @@ button{cursor:pointer}
 .demo button{border:0;background:none;padding:0;text-decoration:underline;color:inherit;font-size:13px}
 header{border-bottom:1px solid var(--line);background:var(--card)}
 .top{padding:16px 0 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.rally.hr{width:150px;height:58px;flex:none;max-width:42%}
 header h1{font-size:24px;font-weight:700}
 header p{margin:0;color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:2px;overflow-x:auto}
@@ -53,11 +52,13 @@ header p{margin:0;color:var(--mute);font-size:14px}
 <div class="demo" id="demo" hidden>Demonstração com dados de exemplo · senha do admin: <b>admin</b> · <button id="resetDemo">recomeçar</button></div>
 <header>
   <div class="wrap">
-    <div class="top"><div><h1 id="evento">3º Dia de Jogos</h1><p>Agenda da quadra</p></div><svg class="rally hr" viewBox="0 0 240 92" aria-hidden="true">
-<line x1="6" y1="84" x2="234" y2="84" class="gl"/><line x1="120" y1="58" x2="120" y2="84" class="net"/>
-<g class="rk rkl"><line x1="22" y1="78" x2="30" y2="58" class="hd"/><ellipse cx="34" cy="46" rx="9" ry="13" transform="rotate(18 34 46)" class="hd2"/></g>
-<g class="rk rkr"><line x1="218" y1="78" x2="210" y2="58" class="hd"/><ellipse cx="206" cy="46" rx="9" ry="13" transform="rotate(-18 206 46)" class="hd2"/></g>
-<g class="bx"><g class="by"><circle cx="0" cy="44" r="6" fill="#d7e83a"/><path d="M-4 40c2 2 2 6 0 8M4 40c-2 2-2 6 0 8" fill="none" stroke="#fff" stroke-width="1.2"/></g></g>
+    <div class="top"><div><h1 id="evento">3º Dia de Jogos</h1><p>Agenda da quadra</p></div><svg class="rally2" viewBox="0 0 200 72" aria-hidden="true">
+<line x1="4" y1="62" x2="196" y2="62" class="gl"/>
+<g class="netg"><line x1="97" y1="44" x2="97" y2="62"/><line x1="103" y1="44" x2="103" y2="62"/><rect x="97" y="44" width="6" height="12" class="mesh"/><line x1="96" y1="44" x2="104" y2="44" class="tape"/></g>
+<ellipse class="bsh" cx="0" cy="62" rx="5" ry="1.6"/>
+<g class="pl pll"><circle cx="16" cy="30" r="4"/><path d="M16 34v14M16 48l-5 13M16 48l5 13M16 38l-6 6"/><g class="arm armL"><path d="M16 38l7 3"/><line x1="23" y1="41" x2="27" y2="34"/><ellipse cx="29" cy="29" rx="3.6" ry="5.4" transform="rotate(20 29 29)"/></g></g>
+<g class="pl plr"><circle cx="184" cy="30" r="4"/><path d="M184 34v14M184 48l-5 13M184 48l5 13M184 38l6 6"/><g class="arm armR"><path d="M184 38l-7 3"/><line x1="177" y1="41" x2="173" y2="34"/><ellipse cx="171" cy="29" rx="3.6" ry="5.4" transform="rotate(-20 171 29)"/></g></g>
+<circle class="b2" cx="0" cy="0" r="3.4"/>
 </svg></div>
     <nav class="tabs" id="tabs">
       <button data-tab="me">Meus jogos</button>
@@ -69,7 +70,7 @@ header p{margin:0;color:var(--mute);font-size:14px}
 </header>
 
 <style>
-main{padding:20px 0 120px}
+main.wrap{padding:24px 16px 120px}
 .party{position:fixed;inset:0;z-index:20;background:rgba(250,250,249,.92);display:grid;place-items:center;overflow:hidden;animation:fadein .25s ease}
 .pcard{position:relative;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:24px 22px;width:min(320px,86vw);box-shadow:0 20px 50px rgba(0,0,0,.12);animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
 .pcard h2{font-size:30px;margin:8px 0 6px}.pcard p{margin:0 0 16px;color:var(--mute)}.pcard .btn{width:100%}
@@ -80,6 +81,48 @@ main{padding:20px 0 120px}
 .cf:nth-child(3n){background:#c2410c;box-shadow:none;width:10px;height:10px}.cf:nth-child(4n){background:#f2b705;box-shadow:none;width:9px;height:9px;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes fadein{from{opacity:0}}
 @keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes hop{to{transform:translateY(-14px)}}
+/* micro-animações */
+.slot{transition:background-color .15s,color .15s,border-color .15s}
+.slot.on{animation:tap .22s ease-out}@keyframes tap{40%{transform:scale(.9)}100%{transform:scale(1)}}
+.ok-line{animation:rise .35s ease-out}@keyframes rise{from{opacity:0;transform:translateY(6px)}}
+.mc,.step,.groups .card{animation:rise .3s ease-out backwards}
+.mc:nth-child(2){animation-delay:.04s}.mc:nth-child(3){animation-delay:.08s}.mc:nth-child(4){animation-delay:.12s}
+.empty{text-align:center;padding:12px 0 4px}.empty svg{width:220px;height:60px;overflow:visible}
+.roll{animation:roll 4s ease-in-out infinite alternate}.roll .sp{transform-box:fill-box;transform-origin:center;animation:spin 4s ease-in-out infinite alternate}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(150px)}}@keyframes spin{to{transform:rotate(540deg)}}
+.bm.champ{position:relative;overflow:hidden}.bm.champ::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,#fff9 50%,transparent 70%);transform:translateX(-120%);animation:sheen 3s ease-in-out 1s infinite}
+@keyframes sheen{40%,100%{transform:translateX(120%)}}
+/* topo: dois jogadores trocando bola, com quique do lado de lá */
+.rally2{width:170px;height:62px;flex:none;max-width:44%;overflow:visible}
+.rally2 .gl{stroke:var(--line);stroke-width:2.5;stroke-linecap:round}
+.netg line{stroke:var(--mute);stroke-width:1.6;stroke-linecap:round}.netg .tape{stroke:var(--ink);stroke-width:2}
+.netg .mesh{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:1.5 1.5}
+.pl circle,.pl path,.pl line,.pl ellipse{fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pl circle{fill:var(--ink)}
+.pll{animation:stepL 2.8s ease-in-out infinite}.plr{animation:stepR 2.8s ease-in-out infinite}
+@keyframes stepL{0%,100%{transform:translateX(0)}50%{transform:translateX(-4px)}}
+@keyframes stepR{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}
+.armL{transform-origin:16px 38px;animation:hitL 2.8s ease-in-out infinite}.armR{transform-origin:184px 38px;animation:hitR 2.8s ease-in-out infinite}
+@keyframes hitL{0%{transform:rotate(-55deg)}6%{transform:rotate(25deg)}20%,88%{transform:rotate(-10deg)}96%,100%{transform:rotate(-55deg)}}
+@keyframes hitR{0%,38%{transform:rotate(10deg)}46%{transform:rotate(55deg)}50%{transform:rotate(55deg)}56%{transform:rotate(-25deg)}70%,100%{transform:rotate(10deg)}}
+.b2{fill:#d7e83a;stroke:#b9c92a;stroke-width:1;animation:ball2 2.8s linear infinite}
+.bsh{fill:var(--line);animation:sh2 2.8s linear infinite}
+@keyframes ball2{
+ 0%{transform:translate(30px,30px)} 8%{transform:translate(52px,16px)} 16%{transform:translate(78px,10px)} 24%{transform:translate(104px,16px)}
+ 32%{transform:translate(124px,34px)} 37%{transform:translate(136px,59px)} 42%{transform:translate(150px,42px)} 50%{transform:translate(170px,30px)}
+ 58%{transform:translate(148px,16px)} 66%{transform:translate(122px,10px)} 74%{transform:translate(96px,16px)}
+ 82%{transform:translate(76px,34px)} 87%{transform:translate(64px,59px)} 92%{transform:translate(50px,42px)} 100%{transform:translate(30px,30px)}}
+@keyframes sh2{
+ 0%{transform:translateX(30px) scaleX(.5);opacity:.4} 16%{transform:translateX(78px) scaleX(.4);opacity:.3} 37%{transform:translateX(136px) scaleX(1);opacity:1}
+ 50%{transform:translateX(170px) scaleX(.5);opacity:.4} 66%{transform:translateX(122px) scaleX(.4);opacity:.3} 87%{transform:translateX(64px) scaleX(1);opacity:1} 100%{transform:translateX(30px) scaleX(.5);opacity:.4}}
+/* carregamento: bolinha quicando com amassadinha */
+.bounce{width:120px;height:110px;overflow:visible}
+.bb{animation:bbY .7s cubic-bezier(.33,0,.66,0) infinite alternate}
+.bq{transform-origin:60px 100px;animation:bbQ .7s linear infinite alternate}
+.bsh2{fill:var(--line);transform-origin:60px 100px;animation:bbS .7s cubic-bezier(.33,0,.66,0) infinite alternate}
+@keyframes bbY{from{transform:translateY(-62px)}to{transform:translateY(0)}}
+@keyframes bbQ{0%,85%{transform:scale(1,1)}100%{transform:scale(1.25,.78)}}
+@keyframes bbS{from{transform:scaleX(.45);opacity:.4}to{transform:scaleX(1);opacity:1}}
 .rally{width:300px;height:115px;max-width:90%;overflow:visible}.rally .gl,.rally .net{stroke:var(--line);stroke-width:3;stroke-linecap:round}.rally .net{stroke-dasharray:3 3}
 .rk .hd{stroke:var(--ink);stroke-width:4;stroke-linecap:round}.rk .hd2{fill:none;stroke:var(--ink);stroke-width:3}
 .rkl{transform-origin:22px 78px;animation:swingL 2.4s ease-in-out infinite}.rkr{transform-origin:218px 78px;animation:swingR 2.4s ease-in-out infinite}
@@ -106,12 +149,7 @@ h2:first-child{margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px}
 .ok-line{display:flex;gap:8px;align-items:center;color:var(--ok);font-weight:600;font-size:15px;margin:0 0 14px}
 </style>
-<main class="wrap" id="app"><div class="warm"><svg class="rally" viewBox="0 0 240 92" aria-hidden="true">
-<line x1="6" y1="84" x2="234" y2="84" class="gl"/><line x1="120" y1="58" x2="120" y2="84" class="net"/>
-<g class="rk rkl"><line x1="22" y1="78" x2="30" y2="58" class="hd"/><ellipse cx="34" cy="46" rx="9" ry="13" transform="rotate(18 34 46)" class="hd2"/></g>
-<g class="rk rkr"><line x1="218" y1="78" x2="210" y2="58" class="hd"/><ellipse cx="206" cy="46" rx="9" ry="13" transform="rotate(-18 206 46)" class="hd2"/></g>
-<g class="bx"><g class="by"><circle cx="0" cy="44" r="6" fill="#d7e83a"/><path d="M-4 40c2 2 2 6 0 8M4 40c-2 2-2 6 0 8" fill="none" stroke="#fff" stroke-width="1.2"/></g></g>
-</svg><p id="warmTxt">Aquecendo a quadra…</p></div><div class="skel"></div><div class="skel"></div><div class="skel short"></div></main>
+<main class="wrap" id="app"><div class="warm"><svg class="bounce" viewBox="0 0 120 110" aria-hidden="true"><ellipse class="bsh2" cx="60" cy="100" rx="18" ry="4"/><g class="bb"><g class="bq"><circle cx="60" cy="86" r="14" fill="#d7e83a"/><path d="M48 78c6 4 6 12 0 16M72 78c-6 4-6 12 0 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g></g></svg><p id="warmTxt">Aquecendo a quadra…</p></div><div class="skel"></div><div class="skel"></div><div class="skel short"></div></main>
 
 <style>
 .mc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
@@ -538,22 +576,22 @@ function vMe(){
 
 function vAgenda(){
   const ms = M.matches.filter(m=>m.status==='marcado').sort(bySlot);
-  if (!ms.length) return `<h2>Agenda</h2><p class="lead">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
+  if (!ms.length) return `<h2>Agenda</h2><div class="empty"><svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="52" x2="210" y2="52" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><g class="roll"><g class="sp"><circle cx="30" cy="40" r="12" fill="#d7e83a"/><path d="M20 33c5 3 5 11 0 14M40 33c-5 3-5 11 0 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g></svg></div><p class="lead" style="text-align:center">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
   const by = {}; ms.forEach(m=>(by[m.data] ??= []).push(m));
   return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div></div>`).join('')}`).join('');
 }
 
 function vTabela(){
-  if (!campSel || !M.camps.includes(campSel)) campSel = M.players.find(p=>p.nome===me)?.camp || M.camps[0];
+  if (!campSel || !M.camps.includes(campSel)) campSel = M.players.find(p=>p.nome===me)?.camp || M.camps.find(c=>Object.keys(M.tables[c]||{}).length) || M.camps[0];
   if (!campSel) return '<p>Nenhum campeonato cadastrado.</p>';
   const G = M.tables[campSel];
   return `<div class="chips">${M.camps.map(c=>`<button data-act="camp" data-c="${esc(c)}" class="${c===campSel?'on':''}">${esc(c)}</button>`).join('')}</div>
-  <h2>Grupos</h2>
+  ${!Object.keys(G).length ? `<p class="lead" style="margin-top:16px">Os grupos do ${esc(campSel)} ainda não foram montados.</p>` : `<h2>Grupos</h2>`}
   <div class="groups">${Object.values(G).map(g=>`<div class="card"><h3>Grupo ${esc(g.g)}</h3>
     <table><thead><tr><th>Jogador</th><th>V</th><th>Games</th></tr></thead><tbody>
     ${g.rows.map(r=>`<tr class="${g.first===r.nome?'first':''}"><td>${esc(r.nome)}</td><td>${r.v}</td><td>${r.gp}–${r.gc}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}</div>
-  <p class="note">Ordem: vitórias, depois games vencidos, depois saldo de games. ✓ = classificado.</p>
+  ${Object.keys(G).length ? `<p class="note">Ordem: vitórias, depois games vencidos, depois saldo de games. ✓ = classificado.</p>` : ''}
   ${vBracket(campSel)}`;
 }
 
@@ -879,7 +917,7 @@ document.addEventListener('click', async e=>{
       ok = true; for (const it of itens) { if (!(await send({acao:'marcar', senha:adminPass, ...it}, null))) { ok = false; break; } sessionBooked.push(it.id); }
       if (ok) toast(`${itens.length} jogos marcados ✓`);
     } else if (ok) sessionBooked.push(...itens.map(x=>x.id));
-    render(); }
+    render(); if (ok) celebrar(`${itens.length} jogos marcados!`, 'Agora é só copiar a mensagem e avisar o grupo.', false); }
   else if (a==='msgnovos') copiar(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'), 'Mensagem copiada. É só colar no grupo.');
   else if (a==='msgsemana') copiar(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'), 'Agenda copiada. É só colar no grupo.');
   else if (a==='plink') { const n = t.dataset.n; copiar(`Oi, ${n.split(' ')[0]}! Este é o seu link do ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${linkDe(n)}\nAbre, marca os horários em que você pode jogar e pronto. O organizador confirma os jogos.`, 'Link de '+n.split(' ')[0]+' copiado'); }
