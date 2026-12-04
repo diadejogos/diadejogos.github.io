@@ -243,6 +243,7 @@ tr.first td:first-child::after{content:" ✓";color:var(--ok)}
 details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .card.hl{border-color:var(--ok)}
+.force{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
 .btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
@@ -651,8 +652,18 @@ function vAdmJogos(part){
   const avail = n => M.disp[n]?.size ? `${esc(n.split(' ')[0])}: ${[...M.disp[n]].filter(k=>M.all.includes(k)).length} horários` : `${esc(n.split(' ')[0])}: não marcou`;
 
   const bookCard = (m, opts) => {
-    if (!opts.length) return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
-    <p class="av">${avail(m.a)} · ${avail(m.b)}</p><p class="note">Ainda não há horário que os dois marcaram. Assim que tiver, ele aparece aqui pra confirmar.</p></div>`;
+    if (!opts.length) {
+      const so = quase(m), fk = adminSel['f'+m.id] || '', open = adminSel['fo'+m.id];
+      const lista = (n, ks) => !M.disp[n]?.size ? `<p class="av"><b>${esc(n)}</b> ainda não marcou nenhum horário.</p>`
+        : `<p class="av"><b>${esc(n.split(' ')[0])} pode:</b> ${ks.length ? ks.slice(0,6).map(k=>esc(fmtSlot(k))).join(', ') + (ks.length>6?` e mais ${ks.length-6}`:'') : 'nenhum horário livre no momento'}</p>`;
+      const quem = k => { const a = M.disp[m.a]?.has(k), b = M.disp[m.b]?.has(k); return a ? `só ${m.a.split(' ')[0]}` : b ? `só ${m.b.split(' ')[0]}` : 'nenhum dos dois'; };
+      return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
+      ${lista(m.a, so.a)}${lista(m.b, so.b)}
+      <div class="row"><button class="btn ghost" data-act="msgpar" data-id="${esc(m.id)}">Copiar mensagem pros dois</button></div>
+      ${open ? `<div class="force"><p class="note" style="margin-top:0">Use só se os dois já combinaram o horário.</p><div class="row"><select data-act="self" data-id="${esc(m.id)}" aria-label="Horário combinado"><option value="">Escolher horário…</option>${freeFor(m).map(k=>`<option value="${k}" ${k===fk?'selected':''}>${esc(fmtSlot(k))} (${esc(quem(k))})</option>`).join('')}</select>
+        <button class="btn" data-act="bookforce" data-id="${esc(m.id)}" ${!fk||busy?'disabled':''}>Confirmar</button></div></div>`
+      : `<button class="link" data-act="forceopen" data-id="${esc(m.id)}">Combinaram por fora? Marcar outro horário</button>`}</div>`;
+    }
     const sel = opts.includes(adminSel[m.id]) ? adminSel[m.id] : opts[0];
     return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
     <p class="av">Horários que os dois marcaram:</p>
@@ -679,8 +690,14 @@ function vAdmJogos(part){
   <p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
   ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem pro grupo</button></div>` : ''}
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
-  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}
+  ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem pros dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}
   ${semana.length ? `<div class="row"><button class="btn ghost" data-act="msgsemana">Copiar agenda dos próximos 7 dias</button></div>` : ''}`;
+}
+/* Horários livres em que só um dos dois pode. */
+function quase(m){
+  const ord = ks => ks.sort(); // em ordem de data, mais fácil de ler
+  const livres = freeFor(m), A = M.disp[m.a] || new Set(), B = M.disp[m.b] || new Set();
+  return { a: ord(livres.filter(k=>A.has(k) && !B.has(k))), b: ord(livres.filter(k=>B.has(k) && !A.has(k))) };
 }
 /* Distribui os jogos prontos: 1 jogo por horário, ninguém joga 2x no mesmo dia. */
 function plano(ready){
@@ -898,6 +915,16 @@ document.addEventListener('click', async e=>{
   else if (a==='book') { const m = M.matches.find(x=>x.id===id), cs = common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y)), k = cs.includes(adminSel[id]) ? adminSel[id] : cs[0]; if (!k) return;
     const [data,hora] = k.split(' '); if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data, hora}, 'Jogo marcado: '+fmtSlot(k))) { delete adminSel[id]; sessionBooked.push(id); render(); } }
   else if (a==='partyoff') { document.querySelector('.party')?.remove(); setTimeout(checarComemoracao, 300); }
+  else if (a==='forceopen') { adminSel['fo'+id] = 1; render(); }
+  else if (a==='bookforce') { const m = M.matches.find(x=>x.id===id), k = adminSel['f'+id]; if (!k) return;
+    if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data:k.slice(0,10), hora:k.slice(11)}, 'Jogo marcado: '+fmtSlot(k))) { delete adminSel['f'+id]; delete adminSel['fo'+id]; sessionBooked.push(id); render(); } }
+  else if (a==='msgpar') { const m = M.matches.find(x=>x.id===id), so = quase(m), n1 = m.a.split(' ')[0], n2 = m.b.split(' ')[0];
+    const dl = ks => ks.slice(0,6).map(k=>{ const d = k.slice(0,10); return `${DC[pdate(d).getDay()].toLowerCase()} ${ddmm(d)} ${k.slice(11,13)}h`; }).join(', ');
+    const sem = [m.a, m.b].filter(n=>!M.disp[n]?.size);
+    let txt;
+    if (sem.length) txt = `${sem.map(n=>n.split(' ')[0]).join(' e ')}, ${sem.length>1?'vocês ainda não marcaram':'você ainda não marcou'} seus horários pro jogo ${m.a} × ${m.b} (${m.camp} · ${m.fase}). É rapidinho: ${location.origin + location.pathname}`;
+    else txt = `${n1} e ${n2}, vocês ainda não têm horário em comum pro jogo do ${m.fase} (${m.camp}).\n${n1} pode: ${dl(so.a) || 'nenhum horário livre'}\n${n2} pode: ${dl(so.b) || 'nenhum horário livre'}\nAlgum de vocês consegue um horário do outro? É só marcar no site: ${location.origin + location.pathname}`;
+    copiar(txt, 'Mensagem copiada. É só colar no grupo.'); }
   else if (a==='planoff') { planArmed = false; render(); }
   else if (a==='bookall') {
     if (!planArmed) { planArmed = true; render(); return; }
@@ -924,7 +951,7 @@ document.addEventListener('click', async e=>{
     try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
   else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
-document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
+document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='self') { adminSel['f'+t.dataset.id] = t.value; render(); return; } if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
 document.addEventListener('input', e=>{ if (admInput(e.target)) return; if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
 document.addEventListener('submit', async e=>{
   const g = e.target.dataset?.addg;
