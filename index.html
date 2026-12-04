@@ -151,9 +151,13 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .admtabs{margin-bottom:4px;flex-wrap:wrap;overflow:visible}
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .x{border:0;background:none;font-size:22px;line-height:1;color:var(--mute);width:44px;height:44px;flex:none}
-.edrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 44px;gap:6px;align-items:center;margin-bottom:6px}
+.edrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:6px}
 .edrow:has(>span){grid-template-columns:minmax(0,1fr) 44px}
 .edrow input,.edrow select,.fl input,.fl select,.vsrow select{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);min-height:44px;font-size:16px;width:100%}
+.addp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:4px}
+.addp input{border:1px dashed var(--line);border-radius:10px;padding:10px;background:var(--card);min-height:44px;font-size:16px;width:100%}
+.mv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.mv:last-child{border-bottom:0}.mv>div{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .fl{display:block;font-size:13px;color:var(--mute);margin:10px 0 0}
 .fl input,.fl select{margin-top:4px;color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -166,7 +170,6 @@ textarea.search{font:inherit;min-height:120px}
 footer{text-align:center;padding:10px 0 30px}
 footer a{font-size:13px;color:var(--mute)}
 </style>
-<footer class="wrap"><a href="#admin">Área do organizador</a></footer>
 
 <script>
 {
@@ -352,7 +355,7 @@ function render(){
 function vPick(){
   const f = filtro.toLowerCase(), by = {};
   M.players.filter(p=>!f || p.nome.toLowerCase().includes(f)).forEach(p=>(by[p.camp] ??= []).push(p));
-  return `<h2>Quem é você?</h2><p class="lead">Toque no seu nome. Da próxima vez o site já lembra.</p>
+  return `<h2>Quem é você?</h2><p class="lead">Toque no seu nome.</p>
   <input class="search" id="filtro" placeholder="Buscar nome" value="${esc(filtro)}" autocomplete="off">
   ${Object.keys(by).map(c=>`<p class="sec">${esc(c)}</p><div class="pick">${by[c].sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<button data-act="iam" data-n="${esc(p.nome)}">${esc(p.nome)}</button>`).join('')}</div>`).join('') || '<p>Nenhum nome encontrado.</p>'}`;
 }
@@ -518,26 +521,20 @@ const campChips = () => `<div class="chips">${M.camps.map(c=>`<button data-act="
 
 function vAdmJogadores(){
   ensureEd('jog');
-  const novo = `<details class="card"><summary>Novo torneio</summary><div class="row"><input class="search" id="novoT" placeholder="Ex.: Iniciante" style="margin:0;flex:1"><button class="btn" data-act="tnew">Criar</button></div></details>`;
-  if (!edCamp) return `<p class="lead">Nenhum torneio ainda.</p>${novo}`;
-  const gk = Object.keys(ed.grupos).sort((a,b)=>(a===''?1:0)-(b===''?1:0) || a.localeCompare(b));
+  if (!edCamp) return '<p class="lead">Nenhum torneio cadastrado.</p>';
+  const gk = Object.keys(ed.grupos).filter(Boolean).sort();
+  const solto = ed.grupos[''] || [];
   const total = gk.reduce((n,g)=>n+ed.grupos[g].length,0);
-  const temChave = D.chave.some(r=>r[0]===edCamp);
   return `${campChips()}
-  <p class="lead">${total} jogador${total===1?'':'es'} em ${gk.filter(Boolean).length} grupo${gk.filter(Boolean).length===1?'':'s'}${ed.grupos['']?.length?` (${ed.grupos[''].length} sem grupo)`:''}. Os jogos de grupo (todos contra todos) são criados sozinhos.</p>
-  <div class="groups">${gk.map(g=>`<div class="card"><div class="ghead"><h3>${g?'Grupo '+esc(g):'Sem grupo'}</h3>${ed.grupos[g].length||!g?'':`<button class="x" data-act="gdel" data-g="${g}" aria-label="Remover grupo">×</button>`}</div>
-    ${ed.grupos[g].map((p,i)=>`<div class="edrow"><input data-ed="nome" data-g="${g}" data-i="${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome">
-      <select data-ed="grupo" data-g="${g}" data-i="${i}" aria-label="Grupo">${gk.map(x=>`<option value="${x}" ${x===g?'selected':''}>${x||'—'}</option>`).join('')}</select>
-      <button class="x" data-act="jrm" data-g="${g}" data-i="${i}" aria-label="Remover">×</button></div>`).join('')}
-    <button class="link" data-act="jadd" data-g="${g}">+ Jogador</button></div>`).join('')}</div>
-  <div class="row"><button class="btn ghost" data-act="gadd">+ Novo grupo</button>${ed.grupos['']?'':'<button class="btn ghost" data-act="nogroup">+ Jogador sem grupo</button>'}</div>
-  <details class="card"><summary>Colar lista de uma vez</summary><p class="note">Um grupo por linha, assim: <b>A: João, Pedro, Maria</b>. Ou só os nomes, um por linha (entram em "Sem grupo"). Substitui a lista acima (ainda precisa salvar).</p>
-    <textarea id="bulk" rows="6" class="search" placeholder="A: João, Pedro, Maria&#10;B: Ana, Bia, Carla"></textarea><button class="btn ghost" data-act="jpaste">Usar esta lista</button></details>
-  ${ed.grupos['']?.length ? `<p class="note">Quem está em "Sem grupo" ainda não tem jogos. Use o seletor ao lado do nome pra pôr num grupo.</p>` : ''}
-  <p class="note">Renomear alguém mantém os jogos e horários dele. Trocar de grupo apaga os resultados de grupo dele.</p>
-  ${saveBtn('Salvar jogadores')}
-  ${!total && !temChave ? `<p><button class="link" data-act="tdel">Excluir o torneio ${esc(edCamp)}</button></p>` : ''}
-  ${novo}`;
+  <p class="lead">${gk.length ? `${total} jogador${total===1?'':'es'} em ${gk.length} grupo${gk.length===1?'':'s'}. ` : ''}Crie os grupos e adicione os jogadores de cada um. Os jogos do grupo (todos contra todos) aparecem sozinhos.</p>
+  ${solto.length ? `<div class="card"><h3>Ainda sem grupo</h3><p class="note" style="margin-top:0">${gk.length ? 'Toque na letra do grupo de cada um.' : 'Crie um grupo primeiro, abaixo.'}</p>
+    ${solto.map((p,i)=>`<div class="mv"><span>${esc(p.nome)}</span><div>${gk.map(g=>`<button class="slot sm" data-act="jmove" data-i="${i}" data-to="${g}">${g}</button>`).join('')}<button class="x" data-act="jrm" data-g="" data-i="${i}" aria-label="Remover">×</button></div></div>`).join('')}</div>` : ''}
+  <div class="groups">${gk.map(g=>`<div class="card"><div class="ghead"><h3>Grupo ${esc(g)}</h3>${ed.grupos[g].length?'':`<button class="x" data-act="gdel" data-g="${g}" aria-label="Remover grupo">×</button>`}</div>
+    ${ed.grupos[g].map((p,i)=>`<div class="edrow"><input data-ed="nome" data-g="${g}" data-i="${i}" value="${esc(p.nome)}" aria-label="Nome"><button class="x" data-act="jrm" data-g="${g}" data-i="${i}" aria-label="Remover ${esc(p.nome)}">×</button></div>`).join('')}
+    <form class="addp" data-addg="${g}"><input id="add-${g}" placeholder="Nome do jogador" autocomplete="off"><button class="btn ghost">Adicionar</button></form></div>`).join('')}</div>
+  <div class="row"><button class="btn ghost" data-act="gadd">+ Novo grupo</button></div>
+  <p class="note">Pra corrigir um nome, é só editar. Os jogos e horários da pessoa continuam.</p>
+  ${saveBtn('Salvar jogadores')}`;
 }
 
 function chaveOpts(i){
@@ -610,7 +607,8 @@ function admClick(a, t){
     case 'eddiscard': ed = null; render(); return true;
     case 'jadd': ed.grupos[g].push({nome:'', orig:''}); markDirty(); render(); setTimeout(()=>{ const x = document.querySelectorAll(`[data-ed=nome][data-g="${g}"]`); x[x.length-1]?.focus(); }); return true;
     case 'jrm': ed.grupos[g].splice(i,1); markDirty(); render(); return true;
-    case 'gadd': { const n = LETRAS.split('').find(l=>!ed.grupos[l]); if (n) { ed.grupos[n] = [{nome:'',orig:''}]; markDirty(); render(); } return true; }
+    case 'gadd': { const n = LETRAS.split('').find(l=>!ed.grupos[l]); if (n) { ed.grupos[n] = []; markDirty(); render(); setTimeout(()=>$('#add-'+n)?.focus()); } return true; }
+    case 'jmove': { const p = ed.grupos[''].splice(i,1)[0]; ed.grupos[t.dataset.to].push(p); if (!ed.grupos[''].length) delete ed.grupos['']; markDirty(); render(); return true; }
     case 'nogroup': ed.grupos[''] = [{nome:'',orig:''}]; markDirty(); render(); return true;
     case 'gdel': delete ed.grupos[g]; markDirty(); render(); return true;
     case 'jpaste': {
@@ -681,6 +679,10 @@ document.addEventListener('click', async e=>{
 document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
 document.addEventListener('input', e=>{ if (admInput(e.target)) return; if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
 document.addEventListener('submit', async e=>{
+  const g = e.target.dataset?.addg;
+  if (g) { e.preventDefault(); const inp = $('#add-'+g), n = inp.value.trim(); if (!n) return;
+    if (Object.values(ed.grupos).flat().some(p=>p.nome.trim().toLowerCase()===n.toLowerCase())) return toast('Esse nome já está na lista.', true);
+    ed.grupos[g].push({nome:n, orig:''}); markDirty(); render(); setTimeout(()=>$('#add-'+g)?.focus()); return; }
   if (e.target.id!=='login') return; e.preventDefault();
   const s = $('#senha').value; if (!s) return;
   busy = true;
