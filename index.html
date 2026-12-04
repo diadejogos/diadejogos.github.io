@@ -190,13 +190,17 @@ let busy = false;
 /* ===== API ===== */
 async function api(req){
   if (DEMO) return demoApi(req);
-  // credentials:'omit' evita que cookies de contas Google logadas travem a requisição
-  const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), 30000);
-  const opts = { credentials:'omit', signal: ctl.signal };
-  let r;
-  try { r = req ? await fetch(API_URL, { ...opts, method:'POST', body: JSON.stringify(req) }) : await fetch(API_URL, opts); }
-  catch(e){ throw new Error(e.name==='AbortError' ? 'A planilha demorou demais pra responder. Tente de novo.' : 'Sem conexão com a planilha. Tente de novo.'); }
-  finally { clearTimeout(timer); }
+  // Às vezes a primeira conexão com o Google trava: tenta de novo com prazos curtos.
+  // As gravações são "upsert", então repetir não duplica nada.
+  let r, last;
+  for (const ms of [9000, 15000, 25000]) {
+    const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), ms);
+    const opts = { credentials:'omit', signal: ctl.signal };
+    try { r = req ? await fetch(API_URL, { ...opts, method:'POST', body: JSON.stringify(req) }) : await fetch(API_URL, opts); break; }
+    catch(e){ last = e; }
+    finally { clearTimeout(timer); }
+  }
+  if (!r) throw new Error(last?.name==='AbortError' ? 'A planilha demorou demais pra responder. Tente de novo.' : 'Sem conexão com a planilha. Tente de novo.');
   const j = await r.json();
   if (j.ok === false) throw new Error(j.erro || 'Erro no servidor');
   return j;
@@ -491,7 +495,7 @@ addEventListener('hashchange', ()=>{ if (location.hash==='#admin') { tab='admin'
 $('#resetDemo').addEventListener('click', ()=>{ ls.set('fast_demo', null); ls.set('fast_nome', null); ls.set('fast_admin', null); location.hash=''; location.reload(); });
 
 async function load(){
-  const timer = setTimeout(()=>{ if (!D) $('#app').innerHTML = '<p>Está demorando mais que o normal… <button class="link" onclick="location.reload()">Tentar de novo</button></p>'; }, 10000);
+  const timer = setTimeout(()=>{ if (!D) $('#app').innerHTML = '<p>Carregando… a planilha está demorando um pouco.</p>'; }, 12000);
   try { D = await api(); M = build(); render(); }
   catch(e){ $('#app').innerHTML = `<div class="card"><b>Não consegui carregar os dados.</b><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; }
   finally { clearTimeout(timer); }
