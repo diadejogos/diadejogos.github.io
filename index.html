@@ -197,6 +197,7 @@ h2:first-child{margin-top:4px}
 .groups .card{margin:0}
 .groups h3{font-size:15px;margin-bottom:4px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+table.gt{table-layout:fixed}table.gt td:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
 tr:last-child td{border-bottom:0}
 th:first-child,td:first-child{text-align:left}
@@ -265,8 +266,9 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .mv{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .mv:last-child{border-bottom:0}.mv>div{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}
 .fl{display:block;font-size:13px;color:var(--mute);margin:10px 0 0}
-.fl input,.fl select{margin-top:4px;color:var(--ink)}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fl input,.fl select{margin-top:4px;color:var(--ink);display:block;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
+.fl input[type=date]{min-height:44px;line-height:22px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 10px}
 .vsrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
 .chrow h3{font-size:16px}
 .slot.sm{min-width:52px;min-height:40px;padding:6px 8px;font-size:14px}.slot.sm.on::before{content:""}
@@ -556,8 +558,8 @@ function vMe(){
   const opps = book.map(oppN).filter(n=>M.disp[n]?.size);
   const oppAt = k => opps.filter(n=>M.disp[n].has(k));
   const days = {}; M.free.forEach(k=>{ const d=k.slice(0,10); (days[d] ??= []).push(k); });
-  const dk = Object.keys(days), lim = ymd(addDays(new Date(), showDays));
-  const vis = dk.filter(d=>d < lim);
+  const dk = Object.keys(days);
+  const vis = dk; // todos os dias disponíveis, de hoje até o fim do campeonato
   out += `<h2>Quando você pode jogar?</h2>
   ${sent ? `<p class="ok-line">✓ Horários salvos. Eles valem para todos os seus jogos, agora e nas próximas fases.</p>` : `<p class="lead">Marque uma vez todos os horários que dão certo para você no campeonato. Vale para todos os seus jogos, agora e nas próximas fases. Toque no dia para marcar o dia inteiro.</p>`}
   ${opps.length ? `<p class="legend"><i></i>Em laranja: quem também pode nesse horário</p>` : ''}
@@ -566,7 +568,7 @@ function vMe(){
     const on = draft.has(k), o = oppAt(k);
     return `<button class="slot${on?' on':''}${o.length?' opp':''}" data-act="slot" data-k="${k}" aria-pressed="${on}">${k.slice(11)}${o.length?`<span class="who2">${o.map(n=>esc(n.split(' ')[0])).join(' · ')}</span>`:''}</button>`;
   }).join('')}</div></div>`; }).join('') || '<p>Não há horários livres no período.</p>'}</div>
-  ${vis.length < dk.length ? `<button class="btn ghost more" data-act="more">Ver mais dias</button>` : ''}`;
+`;
   return out;
 }
 
@@ -584,7 +586,7 @@ function vTabela(){
   return `<div class="chips">${M.camps.map(c=>`<button data-act="camp" data-c="${esc(c)}" class="${c===campSel?'on':''}">${esc(c)}</button>`).join('')}</div>
   ${!Object.keys(G).length ? `<p class="lead" style="margin-top:16px">Os grupos do ${esc(campSel)} ainda não foram montados.</p>` : `<h2>Grupos</h2>`}
   <div class="groups">${Object.values(G).map(g=>`<div class="card"><h3>Grupo ${esc(g.g)}</h3>
-    <table><thead><tr><th>Jogador</th><th>V</th><th>Games</th></tr></thead><tbody>
+    <table class="gt"><colgroup><col><col style="width:44px"><col style="width:72px"></colgroup><thead><tr><th>Jogador</th><th>V</th><th>Games</th></tr></thead><tbody>
     ${g.rows.map(r=>`<tr class="${g.first===r.nome?'first':''}"><td>${esc(r.nome)}</td><td>${r.v}</td><td>${r.gp}–${r.gc}</td></tr>`).join('')}
     </tbody></table></div>`).join('')}</div>
   ${Object.keys(G).length ? `<p class="note">Ordem: vitórias, depois games vencidos, depois saldo de games. ✓ = classificado.</p>` : ''}
@@ -907,7 +909,6 @@ document.addEventListener('click', async e=>{
   else if (a==='logout') { me = null; ls.set('fast_nome', null); draft = null; render(); }
   else if (a==='slot') { const k = t.dataset.k; draft.has(k) ? draft.delete(k) : draft.add(k); render(); }
   else if (a==='day') { const ks = M.free.filter(k=>k.startsWith(t.dataset.d)); const all = ks.every(k=>draft.has(k)); ks.forEach(k=>all ? draft.delete(k) : draft.add(k)); render(); }
-  else if (a==='more') { showDays += 7; render(); }
   else if (a==='undo') { draft = new Set(M.disp[me]||[]); render(); }
   else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários foram guardados.'); if (ok) { draft = null; render(); } }
   else if (a==='camp') { campSel = t.dataset.c; render(); }
