@@ -312,7 +312,7 @@ const msgJogos = (ms, titulo) => {
   const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
   return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
 };
-async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu pra copiar automaticamente.', true); } }
+async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu para copiar automaticamente.', true); } }
 let draft = null, showDays = 7, campSel = null, filtro = '';
 let adminPass = ls.get('fast_admin');
 const adminSel = {};
@@ -333,7 +333,7 @@ async function api(req){
     catch(e){ last = e; }
     finally { clearTimeout(timer); }
   }
-  if (!r) { const e = new Error(last?.name==='AbortError' ? 'Demorou demais pra responder. Tente de novo.' : 'Sem conexão. Tente de novo.'); e.net = true; throw e; }
+  if (!r) { const e = new Error(last?.name==='AbortError' ? 'Demorou demais para responder. Tente de novo.' : 'Sem conexão. Tente de novo.'); e.net = true; throw e; }
   const j = await r.json();
   if (j.ok === false) throw new Error(j.erro || 'Erro no servidor');
   return j;
@@ -475,7 +475,7 @@ function checarComemoracao(){
   const G = p.grupo && M.tables[p.camp]?.[p.grupo];
   const classif = Object.values(M.kos[p.camp]||{}).some(m=>m.a===me || m.b===me);
   const vits = M.matches.filter(m=>m.winner===me && !seen.has(m.id)).sort(bySlot);
-  if (classif && !seen.has('classif')) { vits.forEach(m=>seen.add(m.id)); marca('classif'); return celebrar('Classificado!', 'Você está no mata-mata. Marque seus horários pra próxima fase.', true); }
+  if (classif && !seen.has('classif')) { vits.forEach(m=>seen.add(m.id)); marca('classif'); return celebrar('Classificado!', 'Você está no mata-mata. Marque seus horários para próxima fase.', true); }
   // vitória
   const v = vits[vits.length-1];
   if (v) { vits.forEach(m=>seen.add(m.id)); marca(v.id); const o = v.a===me ? v.b : v.a, sc = v.a===me ? `${v.ga} × ${v.gb}` : `${v.gb} × ${v.ga}`;
@@ -529,7 +529,7 @@ function vMe(){
     if (!od?.size) return `<small>${esc(o1)} ainda não marcou horários</small>`;
     const c = freeFor(m).filter(k=>draft.has(k) && od.has(k)).length;
     if (!c) return `<small class="acc">Nenhum horário de vocês bate ainda. Marque mais opções</small>`;
-    if (dirty) return `<small class="ok">${c} horário${c===1?'':'s'} em comum. Salve pra valer</small>`;
+    if (dirty) return `<small class="ok">${c} horário${c===1?'':'s'} em comum. Salve para valer</small>`;
     return `<small class="ok">${c} horário${c===1?'':'s'} em comum · falta só o organizador confirmar</small>`;
   };
   const when = m => {
@@ -551,7 +551,7 @@ function vMe(){
   ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}
   ${!mine.some(m=>!/^G/.test(m.code)) && M.kos[p.camp] && Object.keys(M.kos[p.camp]).length && !(G && G.complete && G.first!==me && G.second!==me) ? `<p class="note">Se você se classificar, os jogos das próximas fases aparecem aqui assim que forem definidos.</p>` : ''}`;
 
-  // disponibilidade: uma vez por pessoa, vale pra todos os jogos (atuais e futuros)
+  // disponibilidade: uma vez por pessoa, vale para todos os jogos (atuais e futuros)
   const sent = saved.size>0 && sameSet(draft, saved);
   const opps = book.map(oppN).filter(n=>M.disp[n]?.size);
   const oppAt = k => opps.filter(n=>M.disp[n].has(k));
@@ -559,7 +559,7 @@ function vMe(){
   const dk = Object.keys(days), lim = ymd(addDays(new Date(), showDays));
   const vis = dk.filter(d=>d < lim);
   out += `<h2>Quando você pode jogar?</h2>
-  ${sent ? `<p class="ok-line">✓ Horários salvos. Eles valem pra todos os seus jogos, agora e nas próximas fases.</p>` : `<p class="lead">Marque uma vez todos os horários que dão certo pra você no campeonato. Vale pra todos os seus jogos, agora e nas próximas fases. Toque no dia pra marcar o dia inteiro.</p>`}
+  ${sent ? `<p class="ok-line">✓ Horários salvos. Eles valem para todos os seus jogos, agora e nas próximas fases.</p>` : `<p class="lead">Marque uma vez todos os horários que dão certo para você no campeonato. Vale para todos os seus jogos, agora e nas próximas fases. Toque no dia para marcar o dia inteiro.</p>`}
   ${opps.length ? `<p class="legend"><i></i>Em laranja: quem também pode nesse horário</p>` : ''}
   <div class="days">${vis.map(d=>{ const all = days[d].every(k=>draft.has(k));
     return `<div class="day"><button class="d" data-act="day" data-d="${d}" aria-pressed="${all}">${esc(dayName(d))}<small>${esc(ddmm(d))}</small></button><div class="slots">${days[d].map(k=>{
@@ -599,7 +599,7 @@ function vBracket(c){
   const title = k => ({OF:'Oitavas', QF:'Quartas', SF:'Semi', F:'Final'})[k] || k;
   const side = (n, l, sc, w) => `<div class="s ${n ? (w && w===n ? 'w' : '') : 'tbd'}"><span>${esc(n || l)}</span>${sc!=null && w ? `<b>${sc}</b>` : ''}</div>`;
   const box = m => `<div class="cell"><div class="bm${m.code==='F'&&m.winner?' champ':''}">${m.code==='F'&&m.winner?`<div class="ct">${TROFEU}<b>${esc(m.winner)}</b></div>`:''}${side(m.a, m.la, m.ga, m.winner)}${side(m.b, m.lb, m.gb, m.winner)}${!m.done && m.slot ? `<div class="t">${esc(fmtSlot(m.slot))}</div>` : ''}</div></div>`;
-  return `<h2>Mata-mata</h2><p class="lead">Arraste pro lado para ver até a final.</p>
+  return `<h2>Mata-mata</h2><p class="lead">Arraste para o lado para ver até a final.</p>
   <div class="bracket">${rounds.map((r,i)=>{
     const pairs = []; const last = i===rounds.length-1;
     for (let j=0; j<r.ms.length; j+= last ? 1 : 2) pairs.push(r.ms.slice(j, j + (last ? 1 : 2)));
@@ -636,7 +636,7 @@ function vAdmHome(){
   ${step(2, 'Chave do mata-mata', 'Escolha quem enfrenta quem na primeira rodada. O resto avança sozinho.', M.camps.map(x=>row('ch', x, chStatus(x))).join(''))}
   ${step(3, 'Horários da quadra', 'Período do campeonato, horários de cada dia e bloqueios (feriados, aulas).', row('q', '', st(true, `Seg–sex ${nH('HORARIOS_SEG_SEX')} · Sáb ${nH('HORARIOS_SAB')} · Dom ${nH('HORARIOS_DOM')} horários${D.bloqueios.length?` · ${D.bloqueios.length} bloqueio${D.bloqueios.length===1?'':'s'}`:''}`)))}
   <p class="sec">Durante o campeonato</p>
-  ${step(4, 'Confirmar horários', 'Quando os dois jogadores marcam horários em comum, você escolhe e confirma.', row('conf', '', ready ? `<small class="acc">${ready} jogo${ready===1?'':'s'} pronto${ready===1?'':'s'} pra confirmar</small>` : st(true, 'Nada pendente')))}
+  ${step(4, 'Confirmar horários', 'Quando os dois jogadores marcam horários em comum, você escolhe e confirma.', row('conf', '', ready ? `<small class="acc">${ready} jogo${ready===1?'':'s'} pronto${ready===1?'':'s'} para confirmar</small>` : st(true, 'Nada pendente')))}
   ${step(5, 'Lançar placar', 'Depois de cada jogo. A tabela e a chave se atualizam sozinhas.', row('placar', '', booked ? `<small class="acc">${booked} jogo${booked===1?'':'s'} esperando placar</small>` : st(true, 'Nada pendente')))}
   <p><button class="link" data-act="adminOut">Sair da área do organizador</button></p></div>`;
 }
@@ -659,7 +659,7 @@ function vAdmJogos(part){
       const quem = k => { const a = M.disp[m.a]?.has(k), b = M.disp[m.b]?.has(k); return a ? `só ${m.a.split(' ')[0]}` : b ? `só ${m.b.split(' ')[0]}` : 'nenhum dos dois'; };
       return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
       ${lista(m.a, so.a)}${lista(m.b, so.b)}
-      <div class="row"><button class="btn ghost" data-act="msgpar" data-id="${esc(m.id)}">Copiar mensagem pros dois</button></div>
+      <div class="row"><button class="btn ghost" data-act="msgpar" data-id="${esc(m.id)}">Copiar mensagem para os dois</button></div>
       ${open ? `<div class="force"><p class="note" style="margin-top:0">Use só se os dois já combinaram o horário.</p><div class="row"><select data-act="self" data-id="${esc(m.id)}" aria-label="Horário combinado"><option value="">Escolher horário…</option>${freeFor(m).map(k=>`<option value="${k}" ${k===fk?'selected':''}>${esc(fmtSlot(k))} (${esc(quem(k))})</option>`).join('')}</select>
         <button class="btn" data-act="bookforce" data-id="${esc(m.id)}" ${!fk||busy?'disabled':''}>Confirmar</button></div></div>`
       : `<button class="link" data-act="forceopen" data-id="${esc(m.id)}">Combinaram por fora? Marcar outro horário</button>`}</div>`;
@@ -683,14 +683,14 @@ function vAdmJogos(part){
   const plan = plano(ready);
   const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
   const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
-  return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta pro WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem pro grupo</button></div>` : ''}
-  ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe pra cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
+  return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta para o WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem para o grupo</button></div>` : ''}
+  ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe para cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
     ${planArmed ? `<div class="plan">${plan.map(x=>`<div><b>${esc(fmtSlot(x.k))}</b> ${esc(x.m.a)} × ${esc(x.m.b)}</div>`).join('')}</div>` : ''}
     <div class="row"><button class="btn" data-act="bookall" ${busy?'disabled':''}>${planArmed ? `Confirmar estes ${plan.length} jogos` : `Ver os ${plan.length} sugeridos`}</button>${planArmed?'<button class="btn ghost" data-act="planoff">Cancelar</button>':''}</div></div>` : ''}
   <p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
-  ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem pro grupo</button></div>` : ''}
+  ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem para o grupo</button></div>` : ''}
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
-  ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem pros dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}
+  ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem para os dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}
   ${semana.length ? `<div class="row"><button class="btn ghost" data-act="msgsemana">Copiar agenda dos próximos 7 dias</button></div>` : ''}`;
 }
 /* Horários livres em que só um dos dois pode. */
@@ -741,7 +741,7 @@ function ensureEd(kind){
 function markDirty(){ ed.dirty = true; discardArmed = false; const b = $('#edSave'); if (b) { b.disabled = busy; b.textContent = b.dataset.label; } }
 function guardLeave(){ // true = pode sair
   if (!ed?.dirty || discardArmed) { discardArmed = false; ed = null; return true; }
-  discardArmed = true; toast('Você tem alterações não salvas. Toque de novo pra descartar.', true); return false;
+  discardArmed = true; toast('Você tem alterações não salvas. Toque de novo para descartar.', true); return false;
 }
 const saveBtn = (label) => `<div class="edsave"><button class="btn" id="edSave" data-act="edsave" data-label="${esc(label)}" ${!(ed.dirty||ed.novo)||busy?'disabled':''}>${busy?'Salvando…':(ed.dirty||ed.novo)?esc(label):'Tudo salvo'}</button>${ed.dirty?'<button class="btn ghost" data-act="eddiscard">Descartar</button>':''}</div>`;
 const campChips = () => `<div class="chips">${M.camps.map(c=>`<button data-act="edcamp" data-c="${esc(c)}" class="${c===edCamp?'on':''}">${esc(c)}</button>`).join('')}</div>`;
@@ -814,7 +814,7 @@ function vAdmQuadra(){
     <label class="fl">Nome<input data-ed="v" data-k="NOME_EVENTO" value="${esc(ed.v.NOME_EVENTO)}"></label>
     <div class="two"><label class="fl">Primeiro dia<input type="date" data-ed="v" data-k="INICIO" value="${esc(ed.v.INICIO)}"></label>
     <label class="fl">Último dia<input type="date" data-ed="v" data-k="FIM" value="${esc(ed.v.FIM)}"></label></div></div>
-  <div class="card"><h3>Horários da quadra</h3><p class="note" style="margin-top:0">Toque pra ligar ou desligar cada horário de início.</p>
+  <div class="card"><h3>Horários da quadra</h3><p class="note" style="margin-top:0">Toque para ligar ou desligar cada horário de início.</p>
     ${dias.map(([k,n])=>`<p class="sec">${n} · ${ed.horas[k].size} horário${ed.horas[k].size===1?'':'s'}</p><div class="slots">${HORAS.map(h=>`<button class="slot sm${ed.horas[k].has(h)?' on':''}" data-act="hora" data-k="${k}" data-h="${h}">${h.slice(0,2)}h</button>`).join('')}</div>`).join('')}
   </div>
   <div class="card"><h3>Bloqueios</h3><p class="note" style="margin-top:0">Feriado, aula, manutenção: tire um horário ou o dia inteiro.</p>
@@ -925,7 +925,7 @@ document.addEventListener('click', async e=>{
     const url = location.origin + location.pathname;
     if (sem.length===2) txt = `${n1} e ${n2}, falta vocês marcarem os dias e horários em que podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. Leva 1 minuto: ${url}`;
     else if (sem.length) { const f = sem[0].split(' ')[0], ok = (sem[0]===m.a ? m.b : m.a).split(' ')[0];
-      txt = `${f}, falta você marcar os dias e horários em que pode jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. ${ok} já marcou os dele, então assim que você marcar os seus dá pra fechar o jogo de vocês (${m.fase}): ${url}`; }
+      txt = `${f}, falta você marcar os dias e horários em que pode jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. ${ok} já marcou os dele, então assim que você marcar os seus dá para fechar o jogo de vocês (${m.fase}): ${url}`; }
     else txt = `${n1} e ${n2}, os horários que vocês marcaram ainda não batem, então o jogo de vocês (${m.fase}) ainda não tem como ser marcado.\n${n1} pode: ${dl(so.a) || 'nenhum horário livre'}\n${n2} pode: ${dl(so.b) || 'nenhum horário livre'}\nSe algum de vocês conseguir um horário do outro, é só incluir no site: ${url}`;
     copiar(txt, 'Mensagem copiada. É só colar no grupo.'); }
   else if (a==='planoff') { planArmed = false; render(); }
@@ -944,14 +944,14 @@ document.addEventListener('click', async e=>{
   else if (a==='msgnovos') copiar(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'), 'Mensagem copiada. É só colar no grupo.');
   else if (a==='msgsemana') copiar(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'), 'Agenda copiada. É só colar no grupo.');
   else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
-  else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou pra fila.'); }
+  else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou para fila.'); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
     if (!/^\d+$/.test(ga) || !/^\d+$/.test(gb)) return toast('Preencha os dois placares.', true);
     if (ga===gb) return toast('Empate não vale: registre com o game extra.', true);
     await send({acao:'placar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, ga:+ga, gb:+gb}, 'Placar salvo!'); }
   else if (a==='copy') { const n = [...new Set(M.matches.filter(m=>m.status==='marcar').flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
     const txt = `Pessoal, ainda falta marcar os dias e horários em que vocês podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${n.join(', ')}.\nLeva 1 minuto: ${location.origin + location.pathname}`;
-    try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
+    try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu para copiar automaticamente.', true); } }
   else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
 document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='self') { adminSel['f'+t.dataset.id] = t.value; render(); return; } if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
