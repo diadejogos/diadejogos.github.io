@@ -279,8 +279,9 @@ const adminSel = {};
 let busy = false;
 
 /* ===== API ===== */
+let demoPrimeira = true;
 async function api(req){
-  if (DEMO) return demoApi(req);
+  if (DEMO) { if (demoPrimeira) { demoPrimeira = false; await new Promise(r=>setTimeout(r, 3500)); } return demoApi(req); } // demo: mostra o aquecimento
   // Às vezes a primeira conexão com o Google trava: tenta de novo com prazos curtos.
   // As gravações são "upsert", então repetir não duplica nada.
   let r, last;
