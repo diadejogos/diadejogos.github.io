@@ -41,7 +41,8 @@ button{cursor:pointer}
 .demo{font-size:13px;color:var(--mute);text-align:center;padding:8px 16px;border-bottom:1px solid var(--line)}
 .demo button{border:0;background:none;padding:0;text-decoration:underline;color:inherit;font-size:13px}
 header{border-bottom:1px solid var(--line);background:var(--card)}
-.top{padding:18px 0 6px}
+.top{padding:16px 0 4px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rally.hr{width:150px;height:58px;flex:none;max-width:42%}
 header h1{font-size:24px;font-weight:700}
 header p{margin:0;color:var(--mute);font-size:14px}
 .tabs{display:flex;gap:2px;overflow-x:auto}
@@ -52,7 +53,12 @@ header p{margin:0;color:var(--mute);font-size:14px}
 <div class="demo" id="demo" hidden>Demonstração com dados de exemplo · senha do admin: <b>admin</b> · <button id="resetDemo">recomeçar</button></div>
 <header>
   <div class="wrap">
-    <div class="top"><h1 id="evento">3º Dia de Jogos</h1><p>Agenda da quadra</p></div>
+    <div class="top"><div><h1 id="evento">3º Dia de Jogos</h1><p>Agenda da quadra</p></div><svg class="rally hr" viewBox="0 0 240 92" aria-hidden="true">
+<line x1="6" y1="84" x2="234" y2="84" class="gl"/><line x1="120" y1="58" x2="120" y2="84" class="net"/>
+<g class="rk rkl"><line x1="22" y1="78" x2="30" y2="58" class="hd"/><ellipse cx="34" cy="46" rx="9" ry="13" transform="rotate(18 34 46)" class="hd2"/></g>
+<g class="rk rkr"><line x1="218" y1="78" x2="210" y2="58" class="hd"/><ellipse cx="206" cy="46" rx="9" ry="13" transform="rotate(-18 206 46)" class="hd2"/></g>
+<g class="bx"><g class="by"><circle cx="0" cy="44" r="6" fill="#d7e83a"/><path d="M-4 40c2 2 2 6 0 8M4 40c-2 2-2 6 0 8" fill="none" stroke="#fff" stroke-width="1.2"/></g></g>
+</svg></div>
     <nav class="tabs" id="tabs">
       <button data-tab="me">Meus jogos</button>
       <button data-tab="agenda">Agenda</button>
