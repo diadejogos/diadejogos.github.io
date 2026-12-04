@@ -923,9 +923,9 @@ document.addEventListener('click', async e=>{
     const sem = [m.a, m.b].filter(n=>!M.disp[n]?.size);
     let txt;
     const url = location.origin + location.pathname;
-    if (sem.length===2) txt = `${n1} e ${n2}, falta vocês marcarem os dias e horários em que podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. É uma vez só e vale pra todos os seus jogos do campeonato, inclusive o de vocês dois (${m.fase}). Leva 1 minuto: ${url}`;
+    if (sem.length===2) txt = `${n1} e ${n2}, falta vocês marcarem os dias e horários em que podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. Leva 1 minuto: ${url}`;
     else if (sem.length) { const f = sem[0].split(' ')[0], ok = (sem[0]===m.a ? m.b : m.a).split(' ')[0];
-      txt = `${f}, falta você marcar os dias e horários em que pode jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. ${ok} já marcou os dele, então assim que você marcar os seus dá pra fechar o jogo de vocês (${m.fase}). É uma vez só e vale pra todos os seus jogos: ${url}`; }
+      txt = `${f}, falta você marcar os dias e horários em que pode jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. ${ok} já marcou os dele, então assim que você marcar os seus dá pra fechar o jogo de vocês (${m.fase}): ${url}`; }
     else txt = `${n1} e ${n2}, os horários que vocês marcaram ainda não batem, então o jogo de vocês (${m.fase}) ainda não tem como ser marcado.\n${n1} pode: ${dl(so.a) || 'nenhum horário livre'}\n${n2} pode: ${dl(so.b) || 'nenhum horário livre'}\nSe algum de vocês conseguir um horário do outro, é só incluir no site: ${url}`;
     copiar(txt, 'Mensagem copiada. É só colar no grupo.'); }
   else if (a==='planoff') { planArmed = false; render(); }
@@ -950,7 +950,7 @@ document.addEventListener('click', async e=>{
     if (ga===gb) return toast('Empate não vale: registre com o game extra.', true);
     await send({acao:'placar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, ga:+ga, gb:+gb}, 'Placar salvo!'); }
   else if (a==='copy') { const n = [...new Set(M.matches.filter(m=>m.status==='marcar').flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
-    const txt = `Pessoal, ainda falta marcar os dias e horários em que vocês podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${n.join(', ')}.\nÉ uma vez só e vale pra todos os seus jogos do campeonato. Leva 1 minuto: ${location.origin + location.pathname}`;
+    const txt = `Pessoal, ainda falta marcar os dias e horários em que vocês podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${n.join(', ')}.\nLeva 1 minuto: ${location.origin + location.pathname}`;
     try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
   else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
