@@ -607,7 +607,7 @@ function vBracket(c){
 }
 
 function vAdmin(){
-  if (!adminPass) return `<h2>Área do organizador</h2><p class="lead">Digite a senha (fica na aba Config da planilha).</p>
+  if (!adminPass) return `<h2>Área do organizador</h2><p class="lead">Digite a senha do organizador.</p>
     <form id="login" class="card"><input class="search" type="password" id="senha" placeholder="Senha" autocomplete="current-password"><button class="btn" ${busy?'disabled':''}>Entrar</button></form>`;
   if (!admView) return vAdmHome();
   const v = admView;
