@@ -524,7 +524,7 @@ function vAdmJogadores(){
   const total = gk.reduce((n,g)=>n+ed.grupos[g].length,0);
   const temChave = D.chave.some(r=>r[0]===edCamp);
   return `${campChips()}
-  <p class="lead">${total} jogador${total===1?'':'es'} em ${gk.length} grupo${gk.length===1?'':'s'}. Os jogos de grupo (todos contra todos) são criados sozinhos.</p>
+  <p class="lead">${total} jogador${total===1?'':'es'} em ${gk.filter(Boolean).length} grupo${gk.filter(Boolean).length===1?'':'s'}${ed.grupos['']?.length?` (${ed.grupos[''].length} sem grupo)`:''}. Os jogos de grupo (todos contra todos) são criados sozinhos.</p>
   <div class="groups">${gk.map(g=>`<div class="card"><div class="ghead"><h3>${g?'Grupo '+esc(g):'Sem grupo'}</h3>${ed.grupos[g].length||!g?'':`<button class="x" data-act="gdel" data-g="${g}" aria-label="Remover grupo">×</button>`}</div>
     ${ed.grupos[g].map((p,i)=>`<div class="edrow"><input data-ed="nome" data-g="${g}" data-i="${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome">
       <select data-ed="grupo" data-g="${g}" data-i="${i}" aria-label="Grupo">${gk.map(x=>`<option value="${x}" ${x===g?'selected':''}>${x||'—'}</option>`).join('')}</select>
