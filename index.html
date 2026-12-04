@@ -651,13 +651,13 @@ function vAdmJogos(part){
   const avail = n => M.disp[n]?.size ? `${esc(n.split(' ')[0])}: ${[...M.disp[n]].filter(k=>M.all.includes(k)).length} horários` : `${esc(n.split(' ')[0])}: não marcou`;
 
   const bookCard = (m, opts) => {
-    const sel = adminSel[m.id] || opts[0] || '';
-    const top = opts.slice(0,4);
+    if (!opts.length) return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
+    <p class="av">${avail(m.a)} · ${avail(m.b)}</p><p class="note">Ainda não há horário que os dois marcaram. Assim que tiver, ele aparece aqui pra confirmar.</p></div>`;
+    const sel = opts.includes(adminSel[m.id]) ? adminSel[m.id] : opts[0];
     return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
-    <p class="av">${avail(m.a)} · ${avail(m.b)}</p>
-    ${top.length ? `<div class="row">${top.map((k,i)=>`<button class="sug${k===sel?' on':''}" data-act="sel" data-id="${esc(m.id)}" data-k="${k}"><small>${i===0?'Sugerido':'Os dois podem'}</small>${esc(fmtSlot(k))}</button>`).join('')}</div>` : ''}
-    <div class="row"><select data-act="selx" data-id="${esc(m.id)}" aria-label="Outro horário"><option value="">${top.length?'Outro horário…':'Escolher horário…'}</option>${freeFor(m).map(k=>`<option value="${k}" ${k===sel && !top.includes(k)?'selected':''}>${esc(fmtSlot(k))}</option>`).join('')}</select>
-    <button class="btn" data-act="book" data-id="${esc(m.id)}" ${!sel||busy?'disabled':''}>Confirmar</button></div></div>`;
+    <p class="av">Horários que os dois marcaram:</p>
+    <div class="row">${opts.map((k,i)=>`<button class="sug${k===sel?' on':''}" data-act="sel" data-id="${esc(m.id)}" data-k="${k}"><small>${i===0?'Sugerido':'Os dois podem'}</small>${esc(fmtSlot(k))}</button>`).join('')}</div>
+    <div class="row"><button class="btn" data-act="book" data-id="${esc(m.id)}" ${busy?'disabled':''}>Confirmar ${esc(fmtSlot(sel))}</button></div></div>`;
   };
   const scoreCard = m => {
     const u = m.code==='F' ? 'sets' : 'games';
@@ -895,7 +895,7 @@ document.addEventListener('click', async e=>{
   else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários foram guardados.'); if (ok) { draft = null; render(); } }
   else if (a==='camp') { campSel = t.dataset.c; render(); }
   else if (a==='sel') { adminSel[id] = t.dataset.k; render(); }
-  else if (a==='book') { const m = M.matches.find(x=>x.id===id), k = adminSel[id] || (common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y))[0]); if (!k) return;
+  else if (a==='book') { const m = M.matches.find(x=>x.id===id), cs = common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y)), k = cs.includes(adminSel[id]) ? adminSel[id] : cs[0]; if (!k) return;
     const [data,hora] = k.split(' '); if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data, hora}, 'Jogo marcado: '+fmtSlot(k))) { delete adminSel[id]; sessionBooked.push(id); render(); } }
   else if (a==='partyoff') { document.querySelector('.party')?.remove(); setTimeout(checarComemoracao, 300); }
   else if (a==='planoff') { planArmed = false; render(); }
