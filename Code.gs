@@ -98,6 +98,7 @@ function acao(r) {
   switch (r.acao) {
     case 'ping': return;
     case 'marcar': return marcar(r);
+    case 'marcarVarios': return (r.itens || []).forEach(function (x) { marcar(x); });
     case 'desmarcar': return upsert('Jogos', r.id, { 6: '', 7: '', 11: new Date() });
     case 'placar': return placar(r);
     case 'config': return salvarConfig(r);

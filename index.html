@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>3º Dia de Jogos</title>
+<meta name="description" content="Marque os horários em que você pode jogar e acompanhe seus jogos, a tabela e a chave.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="3º Dia de Jogos · Agenda da quadra">
+<meta property="og:description" content="Marque os horários em que você pode jogar e acompanhe seus jogos, a tabela e a chave.">
+<meta property="og:image" content="https://fredericobaker.github.io/dia-de-jogos/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://fredericobaker.github.io/dia-de-jogos/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d7e83a'/%3E%3Cpath d='M6 9c6 4 6 10 0 14M26 9c-6 4-6 10 0 14' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -54,6 +64,12 @@ header p{margin:0;color:var(--mute);font-size:14px}
 
 <style>
 main{padding:20px 0 120px}
+.warm{text-align:center;color:var(--mute);padding:20px 0 8px}.warm svg{width:120px;height:70px}.warm p{margin:6px 0 0;font-size:15px}
+.ball{animation:bounce .9s cubic-bezier(.5,0,.5,1) infinite alternate}.warm .sh{fill:var(--line);animation:shadow .9s cubic-bezier(.5,0,.5,1) infinite alternate;transform-origin:60px 64px}
+@keyframes bounce{to{transform:translateY(30px)}}@keyframes shadow{from{transform:scaleX(.6);opacity:.5}to{transform:scaleX(1.1);opacity:1}}
+.skel{height:64px;border-radius:14px;background:linear-gradient(90deg,var(--soft),var(--line),var(--soft));background-size:200% 100%;animation:shine 1.2s linear infinite;margin-bottom:10px}.skel.short{width:60%}
+@keyframes shine{to{background-position:-200% 0}}
+
 h2{font-size:22px;font-weight:700;margin:28px 0 4px}
 h2:first-child{margin-top:4px}
 .lead{color:var(--mute);margin:0 0 14px}
@@ -66,7 +82,7 @@ h2:first-child{margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px}
 .ok-line{display:flex;gap:8px;align-items:center;color:var(--ok);font-weight:600;font-size:15px;margin:0 0 14px}
 </style>
-<main class="wrap" id="app"><p>Carregando…</p></main>
+<main class="wrap" id="app"><div class="warm"><svg viewBox="0 0 120 70" aria-hidden="true"><ellipse class="sh" cx="60" cy="64" rx="14" ry="3"/><g class="ball"><circle cx="60" cy="20" r="14" fill="#d7e83a"/><path d="M48 12c6 4 6 12 0 16M72 12c-6 4-6 12 0 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g></svg><p>Aquecendo a quadra…</p></div><div class="skel"></div><div class="skel"></div><div class="skel short"></div></main>
 
 <style>
 .mc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
@@ -79,12 +95,19 @@ h2:first-child{margin-top:4px}
 .days{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
 .day{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
 .day:last-child{border-bottom:0}
-.day .d{font-weight:600;line-height:1.2;padding-top:12px}
 .day .d small{display:block;font-weight:400;color:var(--mute);font-size:13px}
 .slots{display:flex;flex-wrap:wrap;gap:6px}
 .slot{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:72px;min-height:44px;padding:8px 10px;font-weight:600;font-variant-numeric:tabular-nums}
 .slot.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .slot.on::before{content:"✓ "}
+.day .d{border:0;background:none;text-align:left;padding:12px 0 0;font:inherit;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;align-self:start}
+.day .d[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+.slot.opp:not(.on){border:2px solid var(--acc)}
+.slot.opp.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--acc)}
+.legend{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);margin:-4px 0 10px}
+.legend i{width:14px;height:14px;border:2px solid var(--acc);border-radius:4px;flex:none}
+.pos{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.pos .big{font-size:30px;font-weight:700;line-height:1}.pos b{display:block}.pos small{color:var(--mute);font-size:13px}
 .more{margin-top:10px;width:100%}
 .savebar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:5}
 .savebar .wrap{display:flex;gap:10px;padding:0}
@@ -142,12 +165,16 @@ tr.first td:first-child::after{content:" ✓";color:var(--ok)}
 .sug{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:48px;font-weight:600;text-align:left;line-height:1.2}
 .sug small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
 .sug.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.sug.on small{color:inherit;opacity:.75}
-.sgrid{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px 12px;align-items:center;margin-top:10px;max-width:340px}
-.sgrid input{width:72px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--card);font-size:18px;font-weight:700;min-height:48px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;align-items:center;margin-top:10px;max-width:340px}
+.stp{display:flex;align-items:center;gap:2px}.stp .x{font-size:26px;color:var(--ink)}
+.sgrid input{width:56px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--card);font-size:18px;font-weight:700;min-height:48px}
 .sgrid label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .warnbox{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
 details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
+.card.hl{border-color:var(--ok)}
+.plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
+.btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
 .scr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.scr h2{margin:0}.tor{margin:2px 0 0;color:var(--mute);font-size:14px}
 .num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-grid;place-items:center;font-weight:700;font-size:14px}
@@ -209,6 +236,17 @@ const sameSet = (a,b) => a.size===b.size && [...a].every(x=>b.has(x));
 let D = null, M = null;
 let tab = location.hash==='#admin' ? 'admin' : 'me';
 let me = ls.get('fast_nome');
+{ // link pessoal: ?j=Nome já abre no nome da pessoa
+  const jp = new URLSearchParams(location.search).get('j');
+  if (jp) { me = jp; ls.set('fast_nome', jp); history.replaceState(null, '', location.pathname + location.hash); }
+}
+const linkDe = n => location.origin + location.pathname + '?j=' + encodeURIComponent(n);
+let sessionBooked = [], planArmed = false;
+const msgJogos = (ms, titulo) => {
+  const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
+  return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
+};
+async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu pra copiar automaticamente.', true); } }
 let draft = null, showDays = 7, campSel = null, filtro = '';
 let adminPass = ls.get('fast_admin');
 const adminSel = {};
@@ -236,13 +274,16 @@ async function api(req){
 /* Cache de leitura: abre na hora com a última versão e atualiza por trás. */
 const CK = 'fast_cache:'+API_URL, PK = 'fast_pending:'+API_URL;
 function setD(j, persist=true){ D = j; M = build(); if (persist && !DEMO) ls.set(CK, JSON.stringify(j)); }
-async function send(req, okMsg){
+let lastErr = null;
+async function send(req, okMsg, quiet){
   if (busy) return false;
   busy = true; render();
   // Envio de horários fica guardado no celular até a planilha confirmar
   if (req.acao==='disponibilidade') ls.set(PK, JSON.stringify(req));
   try { setD(await api(req)); if (req.acao==='disponibilidade') ls.set(PK, null); toast(okMsg); return true; }
   catch(e){
+    lastErr = e;
+    if (quiet) return false;
     if (req.acao==='disponibilidade' && !e.net) ls.set(PK, null);
     toast(e.net && req.acao==='disponibilidade' ? 'Não salvou: sem conexão. Vamos tentar de novo quando você abrir o site.' : e.message, true);
     return false;
@@ -251,6 +292,7 @@ async function send(req, okMsg){
 }
 function toast(msg, err){
   if (!msg) return;
+  document.querySelectorAll('.toast').forEach(x=>x.remove());
   const t = document.createElement('div'); t.className = 'toast'+(err?' err':''); t.textContent = msg;
   document.body.appendChild(t); setTimeout(()=>t.remove(), err?5000:3000);
 }
@@ -396,23 +438,34 @@ function vMe(){
     return `<div class="when">${m.status==='fim'?'Jogado':'Aguardando'}</div>`;
   };
 
+  // situação no grupo
+  let pos = '';
+  const G = p.grupo && M.tables[p.camp]?.[p.grupo];
+  if (G && !G.rows.some(x=>x.j)) pos = `<div class="pos"><span class="big">${esc(p.grupo)}</span><div><b>Grupo ${esc(p.grupo)}</b><small>com ${G.rows.filter(x=>x.nome!==me).map(x=>esc(x.nome)).join(' e ')}</small></div></div>`;
+  else if (G) { const r = G.rows.findIndex(x=>x.nome===me), row = G.rows[r], jog = row.j;
+    pos = `<div class="pos"><span class="big">${r+1}º</span><div><b>no Grupo ${esc(p.grupo)}</b><small>${jog ? `${row.v} vitória${row.v===1?'':'s'} · ${row.gp} games` : 'Nenhum jogo ainda'}${G.first===me ? ' · classificado ✓' : ''}</small></div></div>`; }
+
   let out = `<div class="who"><span>Olá, <b>${esc(me)}</b></span><button class="link" data-act="logout">Não sou eu</button></div>
+  ${pos}
   <h2>Seus jogos</h2>
   ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}`;
 
-  if (book.length) {
-    const sent = saved.size>0 && sameSet(draft, saved);
-    const days = {}; M.free.forEach(k=>{ const d=k.slice(0,10); (days[d] ??= []).push(k); });
-    const dk = Object.keys(days), lim = ymd(addDays(new Date(), showDays));
-    const vis = dk.filter(d=>d < lim);
-    out += `<h2>Quando você pode jogar?</h2>
-    ${sent ? `<p class="ok-line">✓ Horários enviados. O organizador confirma e o jogo aparece aqui em cima.</p>` : `<p class="lead">Toque em todos os horários que dão certo pra você. Quanto mais, melhor.</p>`}
-    <div class="days">${vis.map(d=>`<div class="day"><div class="d">${esc(dayName(d))}<small>${esc(ddmm(d))}</small></div><div class="slots">${days[d].map(k=>{
-      const on = draft.has(k);
-      return `<button class="slot${on?' on':''}" data-act="slot" data-k="${k}" aria-pressed="${on}">${k.slice(11)}</button>`;
-    }).join('')}</div></div>`).join('') || '<p>Não há horários livres no período.</p>'}</div>
-    ${vis.length < dk.length ? `<button class="btn ghost more" data-act="more">Ver mais dias</button>` : ''}`;
-  }
+  // disponibilidade: uma vez por pessoa, vale pra todos os jogos (atuais e futuros)
+  const sent = saved.size>0 && sameSet(draft, saved);
+  const opps = book.map(oppN).filter(n=>M.disp[n]?.size);
+  const oppAt = k => opps.filter(n=>M.disp[n].has(k));
+  const days = {}; M.free.forEach(k=>{ const d=k.slice(0,10); (days[d] ??= []).push(k); });
+  const dk = Object.keys(days), lim = ymd(addDays(new Date(), showDays));
+  const vis = dk.filter(d=>d < lim);
+  out += `<h2>Quando você pode jogar?</h2>
+  ${sent ? `<p class="ok-line">✓ Horários salvos. Eles valem pra todos os seus jogos, agora e nas próximas fases.</p>` : `<p class="lead">Marque uma vez todos os horários que dão certo pra você no campeonato. Vale pra todos os seus jogos, agora e nas próximas fases. Toque no dia pra marcar o dia inteiro.</p>`}
+  ${opps.length ? `<p class="legend"><i></i>Borda laranja: ${opps.map(n=>esc(n.split(' ')[0])).join(' e ')} também pode${opps.length>1?'m':''}</p>` : ''}
+  <div class="days">${vis.map(d=>{ const all = days[d].every(k=>draft.has(k));
+    return `<div class="day"><button class="d" data-act="day" data-d="${d}" aria-pressed="${all}">${esc(dayName(d))}<small>${esc(ddmm(d))}</small></button><div class="slots">${days[d].map(k=>{
+    const on = draft.has(k), o = oppAt(k);
+    return `<button class="slot${on?' on':''}${o.length?' opp':''}" data-act="slot" data-k="${k}" aria-pressed="${on}" ${o.length?`title="${esc(o.join(', '))} também pode"`:''}>${k.slice(11)}</button>`;
+  }).join('')}</div></div>`; }).join('') || '<p>Não há horários livres no período.</p>'}</div>
+  ${vis.length < dk.length ? `<button class="btn ghost more" data-act="more">Ver mais dias</button>` : ''}`;
   return out;
 }
 
@@ -509,18 +562,37 @@ function vAdmJogos(part){
   const scoreCard = m => {
     const u = m.code==='F' ? 'sets' : 'games';
     return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)} · ${esc(fmtSlot(m.slot))}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
-    <div class="sgrid"><label for="ga-${esc(m.id)}">${esc(m.a)}</label><input inputmode="numeric" id="ga-${esc(m.id)}" value="${m.ga??''}">
-    <label for="gb-${esc(m.id)}">${esc(m.b)}</label><input inputmode="numeric" id="gb-${esc(m.id)}" value="${m.gb??''}"></div>
+    <div class="sgrid">${[['ga',m.a,m.ga],['gb',m.b,m.gb]].map(([k,n,v])=>`<label for="${k}-${esc(m.id)}">${esc(n)}</label><div class="stp"><button class="x" data-act="inc" data-for="${k}-${esc(m.id)}" data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" id="${k}-${esc(m.id)}" value="${v??''}" placeholder="0"><button class="x" data-act="inc" data-for="${k}-${esc(m.id)}" data-d="1" aria-label="Mais">+</button></div>`).join('')}</div>
     <div class="row"><button class="btn" data-act="score" data-id="${esc(m.id)}" ${busy?'disabled':''}>Salvar placar (${u})</button>
     ${m.status==='marcado' ? `<button class="btn ghost" data-act="unbook" data-id="${esc(m.id)}">${adminSel['un'+m.id]?'Confirmar desmarcar':'Desmarcar'}</button>` : ''}</div></div>`;
   };
 
   if (part==='placar') return `${booked.map(scoreCard).join('') || '<p class="lead">Nenhum jogo marcado esperando placar.</p>'}
   ${fin.length ? `<details><summary>Já jogados (${fin.length})</summary>${fin.map(scoreCard).join('')}</details>` : ''}`;
-  return `<p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
+  const plan = plano(ready);
+  const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
+  const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
+  return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta pro WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem pro grupo</button></div>` : ''}
+  ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe pra cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
+    ${planArmed ? `<div class="plan">${plan.map(x=>`<div><b>${esc(fmtSlot(x.k))}</b> ${esc(x.m.a)} × ${esc(x.m.b)}</div>`).join('')}</div>` : ''}
+    <div class="row"><button class="btn" data-act="bookall" ${busy?'disabled':''}>${planArmed ? `Confirmar estes ${plan.length} jogos` : `Ver os ${plan.length} sugeridos`}</button>${planArmed?'<button class="btn ghost" data-act="planoff">Cancelar</button>':''}</div></div>` : ''}
+  <p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
   ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem pro grupo</button></div>` : ''}
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
-  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}`;
+  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}
+  ${semana.length ? `<div class="row"><button class="btn ghost" data-act="msgsemana">Copiar agenda dos próximos 7 dias</button></div>` : ''}`;
+}
+/* Distribui os jogos prontos: 1 jogo por horário, ninguém joga 2x no mesmo dia. */
+function plano(ready){
+  const usados = new Set(), diaDe = new Set(), out = [];
+  M.matches.filter(m=>m.slot).forEach(m=>{ diaDe.add(m.a+'|'+m.data); diaDe.add(m.b+'|'+m.data); });
+  ready.forEach(m=>{
+    const k = common(m).sort((x,y)=>contention(x,m)-contention(y,m) || x.localeCompare(y))
+      .find(k=>!usados.has(k) && !diaDe.has(m.a+'|'+k.slice(0,10)) && !diaDe.has(m.b+'|'+k.slice(0,10)));
+    if (!k) return;
+    usados.add(k); diaDe.add(m.a+'|'+k.slice(0,10)); diaDe.add(m.b+'|'+k.slice(0,10)); out.push({m, k});
+  });
+  return out;
 }
 
 /* ===== Admin: edição completa ===== */
@@ -571,7 +643,9 @@ function vAdmJogadores(){
     <form class="addp" data-addg="${g}"><input id="add-${g}" placeholder="Nome do jogador" autocomplete="off"><button class="btn ghost">Adicionar</button></form></div>`).join('')}</div>
   <div class="row"><button class="btn ghost" data-act="gadd">+ Novo grupo</button></div>
   <p class="note">Pra corrigir um nome, é só editar. Os jogos e horários da pessoa continuam.</p>
-  ${saveBtn('Salvar jogadores')}`;
+  ${saveBtn('Salvar jogadores')}
+  ${M.players.some(x=>x.camp===edCamp && x.grupo) ? `<div class="card"><h3>Links pessoais</h3><p class="note" style="margin-top:0">Mande no privado de cada um. O link já abre no nome da pessoa, sem precisar procurar na lista.</p>
+    ${M.players.filter(x=>x.camp===edCamp && x.grupo).sort((a,b)=>a.grupo.localeCompare(b.grupo)||a.nome.localeCompare(b.nome)).map(x=>`<div class="mv"><span>${esc(x.nome)} <small style="color:var(--mute)">· Grupo ${esc(x.grupo)}</small></span><button class="btn ghost sm" data-act="plink" data-n="${esc(x.nome)}">Copiar</button></div>`).join('')}</div>` : ''}`;
 }
 
 /* Estrutura automática: menor potência de 2 que caiba os 1ºs; o resto da chave vem dos melhores 2ºs.
@@ -717,13 +791,31 @@ document.addEventListener('click', async e=>{
   if (a==='iam') { me = t.dataset.n; ls.set('fast_nome', me); draft = null; filtro=''; render(); scrollTo(0,0); }
   else if (a==='logout') { me = null; ls.set('fast_nome', null); draft = null; render(); }
   else if (a==='slot') { const k = t.dataset.k; draft.has(k) ? draft.delete(k) : draft.add(k); render(); }
+  else if (a==='day') { const ks = M.free.filter(k=>k.startsWith(t.dataset.d)); const all = ks.every(k=>draft.has(k)); ks.forEach(k=>all ? draft.delete(k) : draft.add(k)); render(); }
   else if (a==='more') { showDays += 7; render(); }
   else if (a==='undo') { draft = new Set(M.disp[me]||[]); render(); }
   else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários estão na planilha.'); if (ok) { draft = null; render(); } }
   else if (a==='camp') { campSel = t.dataset.c; render(); }
   else if (a==='sel') { adminSel[id] = t.dataset.k; render(); }
   else if (a==='book') { const m = M.matches.find(x=>x.id===id), k = adminSel[id] || (common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y))[0]); if (!k) return;
-    const [data,hora] = k.split(' '); if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data, hora}, 'Jogo marcado: '+fmtSlot(k))) delete adminSel[id]; }
+    const [data,hora] = k.split(' '); if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data, hora}, 'Jogo marcado: '+fmtSlot(k))) { delete adminSel[id]; sessionBooked.push(id); render(); } }
+  else if (a==='planoff') { planArmed = false; render(); }
+  else if (a==='bookall') {
+    if (!planArmed) { planArmed = true; render(); return; }
+    const plan = plano(M.matches.filter(m=>m.status==='marcar' && common(m).length).sort((x,y)=>common(x).length-common(y).length));
+    const itens = plan.map(({m,k})=>({id:m.id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data:k.slice(0,10), hora:k.slice(11)}));
+    planArmed = false;
+    let ok = await send({acao:'marcarVarios', senha:adminPass, itens}, `${itens.length} jogos marcados ✓`, true);
+    if (!ok && !/desconhecida/i.test(lastErr?.message||'')) toast(lastErr?.message || 'Não deu certo.', true);
+    else if (!ok) { // planilha com o script antigo: marca um por um
+      ok = true; for (const it of itens) { if (!(await send({acao:'marcar', senha:adminPass, ...it}, null))) { ok = false; break; } sessionBooked.push(it.id); }
+      if (ok) toast(`${itens.length} jogos marcados ✓`);
+    } else if (ok) sessionBooked.push(...itens.map(x=>x.id));
+    render(); }
+  else if (a==='msgnovos') copiar(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'), 'Mensagem copiada. É só colar no grupo.');
+  else if (a==='msgsemana') copiar(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'), 'Agenda copiada. É só colar no grupo.');
+  else if (a==='plink') { const n = t.dataset.n; copiar(`Oi, ${n.split(' ')[0]}! Este é o seu link do ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${linkDe(n)}\nAbre, marca os horários em que você pode jogar e pronto. O organizador confirma os jogos.`, 'Link de '+n.split(' ')[0]+' copiado'); }
+  else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
   else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou pra fila.'); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
     if (!/^\d+$/.test(ga) || !/^\d+$/.test(gb)) return toast('Preencha os dois placares.', true);
@@ -755,7 +847,7 @@ async function load(){
   let cached = null;
   if (!DEMO) { try { cached = JSON.parse(ls.get(CK) || 'null'); } catch(e){} }
   if (cached) { setD(cached, false); render(); }
-  const timer = setTimeout(()=>{ if (!D) $('#app').innerHTML = '<p>Carregando… a planilha está demorando um pouco.</p>'; }, 12000);
+  const timer = setTimeout(()=>{ if (!D) { const w = $('.warm p'); if (w) w.textContent = 'A planilha está demorando um pouco…'; } }, 12000);
   try { setD(await api()); render(); }
   catch(e){ if (!cached) { $('#app').innerHTML = `<div class="card"><b>Não consegui carregar os dados.</b><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; return; } }
   finally { clearTimeout(timer); }
@@ -803,6 +895,7 @@ function demoApi(req){
       if (req.senha!=='admin') throw new Error('Senha do organizador incorreta.');
       if (req.acao==='marcar') { if (D.jogos.some(r=>r[0]!==req.id && r[5]===req.data && r[6]===req.hora)) throw new Error('Esse horário acabou de ser ocupado.'); up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,6:req.data,7:req.hora}); }
       else if (req.acao==='desmarcar') up(req.id,{6:'',7:''});
+      else if (req.acao==='marcarVarios') req.itens.forEach(x=>{ if (D.jogos.some(r=>r[0]!==x.id && r[5]===x.data && r[6]===x.hora)) throw new Error('Horário ocupado: '+x.data+' '+x.hora); up(x.id,{2:x.camp,3:x.fase,4:x.a,5:x.b,6:x.data,7:x.hora}); });
       else if (req.acao==='placar') up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,8:req.ga,9:req.gb});
       else if (req.acao==='config') { Object.assign(D.config, req.valores||{}); }
       else if (req.acao==='jogadores') {
