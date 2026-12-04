@@ -148,6 +148,14 @@ tr.first td:first-child::after{content:" ✓";color:var(--ok)}
 .warnbox{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
 details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
+.back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
+.scr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.scr h2{margin:0}.tor{margin:2px 0 0;color:var(--mute);font-size:14px}
+.num{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:inline-grid;place-items:center;font-weight:700;font-size:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.sh{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}.sh h3{font-size:17px}.sh p{margin:2px 0 0;color:var(--mute);font-size:14px}
+.step-row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 10px 38px;text-align:left;min-height:52px}
+.step-row b{display:block}.step-row small{display:block;font-size:14px}.step-row small.ok{color:var(--ok)}.step-row small.acc{color:var(--acc)}
+.step-row i{font-style:normal;font-size:22px;color:var(--mute)}
 .admtabs{margin-bottom:4px;flex-wrap:wrap;overflow:visible}
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .x{border:0;background:none;font-size:22px;line-height:1;color:var(--mute);width:44px;height:44px;flex:none}
@@ -448,12 +456,38 @@ function vBracket(c){
 function vAdmin(){
   if (!adminPass) return `<h2>Área do organizador</h2><p class="lead">Digite a senha (fica na aba Config da planilha).</p>
     <form id="login" class="card"><input class="search" type="password" id="senha" placeholder="Senha" autocomplete="current-password"><button class="btn" ${busy?'disabled':''}>Entrar</button></form>`;
-  const T = [['jogos','Jogos'],['jog','Jogadores'],['ch','Chaves'],['q','Quadra']];
-  const body = admTab==='jog' ? vAdmJogadores() : admTab==='ch' ? vAdmChaves() : admTab==='q' ? vAdmQuadra() : vAdmJogos();
-  return `<div class="adm"><div class="chips admtabs">${T.map(([k,n])=>`<button data-act="admtab" data-t="${k}" class="${k===admTab?'on':''}">${n}</button>`).join('')}</div>${body}</div>`;
+  if (!admView) return vAdmHome();
+  const v = admView;
+  const T = {jog:['1','Jogadores e grupos'], ch:['2','Chave do mata-mata'], q:['3','Horários da quadra'], conf:['4','Confirmar horários'], placar:['5','Lançar placar']}[v.k];
+  if (v.camp) edCamp = v.camp;
+  const body = v.k==='jog' ? vAdmJogadores() : v.k==='ch' ? vAdmChaves() : v.k==='q' ? vAdmQuadra() : vAdmJogos(v.k);
+  return `<div class="adm"><button class="back" data-act="admback">← Voltar</button>
+  <div class="scr"><span class="num">${T[0]}</span><div><h2>${esc(T[1])}</h2>${v.camp?`<p class="tor">Torneio ${esc(v.camp)}</p>`:''}</div></div>${body}</div>`;
 }
 
-function vAdmJogos(){
+function vAdmHome(){
+  const st = (ok, txt) => `<small class="${ok?'ok':'acc'}">${ok?'✓ ':''}${txt}</small>`;
+  const jogStatus = c => { const G = M.tables[c]||{}, gs = Object.keys(G), n = gs.reduce((a,g)=>a+G[g].rows.length,0), solto = M.players.filter(p=>p.camp===c && !p.grupo).length;
+    return gs.length>=2 && !solto ? st(true, `${n} jogadores em ${gs.length} grupos`) : st(false, n||solto ? `${n} jogador${n===1?'':'es'} em ${gs.length} grupo${gs.length===1?'':'s'}${solto?`, ${solto} sem grupo`:''}` : 'Nenhum jogador ainda'); };
+  const chStatus = c => { const est = estrutura(c); if (!est.size) return st(false, 'Precisa de 2 grupos antes');
+    const salvo = D.chave.filter(r=>r[0]===c); const pron = est.primeira.every(code=>{ const r = salvo.find(x=>String(x[1]).toUpperCase()===code); return r && r[2] && r[3]; }) && salvo.length===est.linhas.length;
+    return pron ? st(true, `Chave de ${est.size} pronta`) : st(false, 'Falta escolher os confrontos'); };
+  const c = D.config||{}, nH = k => list(c[k]).length;
+  const toBook = M.matches.filter(m=>m.status==='marcar'), ready = toBook.filter(m=>common(m).length).length, booked = M.matches.filter(m=>m.status==='marcado').length;
+  const row = (k, camp, status) => `<button class="step-row" data-act="admgo" data-k="${k}" ${camp?`data-c="${esc(camp)}"`:''}><span><b>${esc(camp||'')}</b>${status}</span><i>›</i></button>`;
+  const step = (n, title, desc, rows) => `<div class="step"><div class="sh"><span class="num">${n}</span><div><h3>${title}</h3><p>${desc}</p></div></div>${rows}</div>`;
+  return `<div class="adm">
+  <p class="sec" style="margin-top:4px">Antes de começar</p>
+  ${step(1, 'Jogadores e grupos', 'Monte os grupos de cada torneio. Os jogos de grupo aparecem sozinhos.', M.camps.map(x=>row('jog', x, jogStatus(x))).join(''))}
+  ${step(2, 'Chave do mata-mata', 'Escolha quem enfrenta quem na primeira rodada. O resto avança sozinho.', M.camps.map(x=>row('ch', x, chStatus(x))).join(''))}
+  ${step(3, 'Horários da quadra', 'Período do campeonato, horários de cada dia e bloqueios (feriados, aulas).', row('q', '', st(true, `Seg–sex ${nH('HORARIOS_SEG_SEX')} · Sáb ${nH('HORARIOS_SAB')} · Dom ${nH('HORARIOS_DOM')} horários${D.bloqueios.length?` · ${D.bloqueios.length} bloqueio${D.bloqueios.length===1?'':'s'}`:''}`)))}
+  <p class="sec">Durante o campeonato</p>
+  ${step(4, 'Confirmar horários', 'Quando os dois jogadores marcam horários em comum, você escolhe e confirma.', row('conf', '', ready ? `<small class="acc">${ready} jogo${ready===1?'':'s'} pronto${ready===1?'':'s'} pra confirmar</small>` : st(true, 'Nada pendente')))}
+  ${step(5, 'Lançar placar', 'Depois de cada jogo. A tabela e a chave se atualizam sozinhas.', row('placar', '', booked ? `<small class="acc">${booked} jogo${booked===1?'':'s'} esperando placar</small>` : st(true, 'Nada pendente')))}
+  <p><button class="link" data-act="adminOut">Sair da área do organizador</button></p></div>`;
+}
+
+function vAdmJogos(part){
   const toBook = M.matches.filter(m=>m.status==='marcar');
   const sorted = m => common(m).sort((x,y)=>contention(x,m)-contention(y,m) || x.localeCompare(y));
   const ready = toBook.filter(m=>common(m).length).sort((a,b)=>common(a).length-common(b).length);
@@ -481,19 +515,16 @@ function vAdmJogos(){
     ${m.status==='marcado' ? `<button class="btn ghost" data-act="unbook" data-id="${esc(m.id)}">${adminSel['un'+m.id]?'Confirmar desmarcar':'Desmarcar'}</button>` : ''}</div></div>`;
   };
 
-  return `<div class="adm">
-  <h2>Confirmar horários</h2><p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
+  if (part==='placar') return `${booked.map(scoreCard).join('') || '<p class="lead">Nenhum jogo marcado esperando placar.</p>'}
+  ${fin.length ? `<details><summary>Já jogados (${fin.length})</summary>${fin.map(scoreCard).join('')}</details>` : ''}`;
+  return `<p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
   ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem pro grupo</button></div>` : ''}
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
-  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}
-  <h2>Lançar placar</h2>
-  ${booked.map(scoreCard).join('') || '<p class="lead">Nenhum jogo marcado.</p>'}
-  ${fin.length ? `<details><summary>Já jogados (${fin.length})</summary>${fin.map(scoreCard).join('')}</details>` : ''}
-  <p><button class="link" data-act="adminOut">Sair da área do organizador</button></p></div>`;
+  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}`;
 }
 
 /* ===== Admin: edição completa ===== */
-let admTab = 'jogos', edCamp = null, ed = null, discardArmed = false;
+let admView = null, admTab = 'jogos', edCamp = null, ed = null, discardArmed = false;
 const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const HORAS = Array.from({length:18}, (_,i)=>pad(i+6)+':00'); // 06:00 … 23:00
 
@@ -532,8 +563,7 @@ function vAdmJogadores(){
   const gk = Object.keys(ed.grupos).filter(Boolean).sort();
   const solto = ed.grupos[''] || [];
   const total = gk.reduce((n,g)=>n+ed.grupos[g].length,0);
-  return `${campChips()}
-  <p class="lead">${gk.length ? `${total} jogador${total===1?'':'es'} em ${gk.length} grupo${gk.length===1?'':'s'}. ` : ''}Crie os grupos e adicione os jogadores de cada um. Os jogos do grupo (todos contra todos) aparecem sozinhos.</p>
+  return `<p class="lead">${gk.length ? `${total} jogador${total===1?'':'es'} em ${gk.length} grupo${gk.length===1?'':'s'}. ` : ''}Crie os grupos e adicione os jogadores de cada um. Os jogos do grupo (todos contra todos) aparecem sozinhos.</p>
   ${solto.length ? `<div class="card"><h3>Ainda sem grupo</h3><p class="note" style="margin-top:0">${gk.length ? 'Toque na letra do grupo de cada um.' : 'Crie um grupo primeiro, abaixo.'}</p>
     ${solto.map((p,i)=>`<div class="mv"><span>${esc(p.nome)}</span><div>${gk.map(g=>`<button class="slot sm" data-act="jmove" data-i="${i}" data-to="${g}">${g}</button>`).join('')}<button class="x" data-act="jrm" data-g="" data-i="${i}" aria-label="Remover">×</button></div></div>`).join('')}</div>` : ''}
   <div class="groups">${gk.map(g=>`<div class="card"><div class="ghead"><h3>Grupo ${esc(g)}</h3>${ed.grupos[g].length?'':`<button class="x" data-act="gdel" data-g="${g}" aria-label="Remover grupo">×</button>`}</div>
@@ -571,7 +601,7 @@ function vAdmChaves(){
   ensureEd('ch');
   if (!edCamp) return '';
   const est = ed.est;
-  if (!est.size) return `${campChips()}<p class="lead">Monte pelo menos 2 grupos na aba Jogadores. A chave aparece aqui sozinha.</p>`;
+  if (!est.size) return `<p class="lead">Monte pelo menos 2 grupos na aba Jogadores. A chave aparece aqui sozinha.</p>`;
   const usados = new Set(ed.linhas.flatMap(l=>[l[1],l[2]]).filter(Boolean));
   const nome = {}; est.vagas.forEach(v=>nome[v[0]]=v[1]);
   const sel = (i, j) => { const v = ed.linhas[i][j];
@@ -580,8 +610,7 @@ function vAdmChaves(){
   const faltam = est.vagas.filter(v=>!usados.has(v[0])).length;
   const resto = ed.linhas.filter(l=>!est.primeira.includes(l[0]));
   const extra = est.size - est.G;
-  return `${campChips()}
-  <p class="lead">${est.G} grupos → chave de ${est.size}: ${est.G===est.size ? 'os 1º colocados de cada grupo' : extra===est.G ? 'os 1º e 2º de cada grupo' : `os ${est.G} primeiros + ${extra} melhor${extra===1?'':'es'} 2º colocado${extra===1?'':'s'}`}. Escolha quem enfrenta quem ${({OF:'nas oitavas',QF:'nas quartas',SF:'na semi',F:'na final'})[prim[0][0][0].replace(/\d+$/,'')]}.</p>
+  return `<p class="lead">${est.G} grupos → chave de ${est.size}: ${est.G===est.size ? 'os 1º colocados de cada grupo' : extra===est.G ? 'os 1º e 2º de cada grupo' : `os ${est.G} primeiros + ${extra} melhor${extra===1?'':'es'} 2º colocado${extra===1?'':'s'}`}. Escolha quem enfrenta quem ${({OF:'nas oitavas',QF:'nas quartas',SF:'na semi',F:'na final'})[prim[0][0][0].replace(/\d+$/,'')]}.</p>
   ${prim.map(([l,i])=>`<div class="card chrow"><h3>${esc(faseNome(l[0]))}</h3><div class="vsrow">${sel(i,1)}<span>×</span>${sel(i,2)}</div></div>`).join('')}
   ${faltam ? `<p class="note">Falta encaixar: ${est.vagas.filter(v=>!usados.has(v[0])).map(v=>esc(v[1])).join(', ')}.</p>` : ''}
   ${resto.length ? `<p class="note">Depois é automático: ${resto.map(l=>`${esc(faseNome(l[0]))} = vencedores de ${esc(faseNome(l[1].slice(2)))} e ${esc(faseNome(l[2].slice(2)))}`).join('; ')}.</p>` : ''}
@@ -628,6 +657,8 @@ async function setCamps(list, msg){ return send({acao:'config', senha:adminPass,
 function admClick(a, t){
   const g = t.dataset.g, i = +t.dataset.i;
   switch (a) {
+    case 'admgo': admView = {k:t.dataset.k, camp:t.dataset.c||null}; ed = null; render(); scrollTo(0,0); return true;
+    case 'admback': if (guardLeave()) { admView = null; render(); scrollTo(0,0); } return true;
     case 'admtab': if (t.dataset.t!==admTab && guardLeave()) { admTab = t.dataset.t; render(); } return true;
     case 'edcamp': if (t.dataset.c!==edCamp && guardLeave()) { edCamp = t.dataset.c; render(); } return true;
     case 'edsave': edSave(); return true;
@@ -701,7 +732,7 @@ document.addEventListener('click', async e=>{
   else if (a==='copy') { const n = [...new Set(M.matches.filter(m=>m.status==='marcar').flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
     const txt = `Pessoal, faltam marcar os horários: ${n.join(', ')}. É rapidinho, entra aqui: ${location.href.split('#')[0]}`;
     try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
-  else if (a==='adminOut') { adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
+  else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
 document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
 document.addEventListener('input', e=>{ if (admInput(e.target)) return; if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
