@@ -148,6 +148,21 @@ tr.first td:first-child::after{content:" ✓";color:var(--ok)}
 .warnbox{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
 details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
+.admtabs{margin-bottom:4px;flex-wrap:wrap;overflow:visible}
+.ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.x{border:0;background:none;font-size:22px;line-height:1;color:var(--mute);width:44px;height:44px;flex:none}
+.edrow{display:grid;grid-template-columns:minmax(0,1fr) 64px 44px;gap:6px;align-items:center;margin-bottom:6px}
+.edrow:has(>span){grid-template-columns:minmax(0,1fr) 44px}
+.edrow input,.edrow select,.fl input,.fl select,.vsrow select{border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);min-height:44px;font-size:16px;width:100%}
+.fl{display:block;font-size:13px;color:var(--mute);margin:10px 0 0}
+.fl input,.fl select{margin-top:4px;color:var(--ink)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vsrow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.chrow h3{font-size:16px}
+.slot.sm{min-width:52px;min-height:40px;padding:6px 8px;font-size:14px}.slot.sm.on::before{content:""}
+.edsave{position:sticky;bottom:0;display:flex;gap:8px;padding:12px 0;background:var(--bg);z-index:3}
+.edsave .btn:first-child{flex:1}
+textarea.search{font:inherit;min-height:120px}
 footer{text-align:center;padding:10px 0 30px}
 footer a{font-size:13px;color:var(--mute)}
 </style>
@@ -176,6 +191,7 @@ const dayName = d => { const t = ymd(new Date()), a = ymd(addDays(new Date(),1))
 const dayShort = d => `${DC[pdate(d).getDay()]} ${ddmm(d)}`;
 const fmtSlot = k => { if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(k||'')) return 'sem horário'; const [d,h] = k.split(' '); return `${DC[pdate(d).getDay()]} ${ddmm(d)} · ${h}`; };
 const list = s => String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0'));
+const list2 = s => String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
 const num = v => { if (v===''||v==null) return null; const n = Number(v); return isNaN(n) ? null : n; };
 const sameSet = (a,b) => a.size===b.size && [...a].every(x=>b.has(x));
 
@@ -233,7 +249,7 @@ function build(){
   const players = D.jogadores.map(r=>({nome:r[0], camp:r[1], grupo:String(r[2]||'').toUpperCase()})).filter(p=>p.nome && p.camp);
   const saved = {}; D.jogos.forEach(r=>{ if (r[0]) saved[r[0]] = {data:r[5], hora:r[6], ga:num(r[7]), gb:num(r[8]), obs:r[9]}; });
   const disp = {}; D.disp.forEach(r=>{ disp[r[0]] = new Set(String(r[1]||'').split(',').map(s=>s.trim()).filter(Boolean)); });
-  const camps = [...new Set(players.map(p=>p.camp))];
+  const camps = [...new Set([...list2(D.config?.CAMPEONATOS), ...players.map(p=>p.camp), ...D.chave.map(r=>r[0]).filter(Boolean)])];
   const matches = [], tables = {}, kos = {};
 
   const mk = (id, camp, fase, a, b, code) => {
@@ -249,12 +265,12 @@ function build(){
 
   camps.forEach(c=>{
     const groups = {};
-    players.filter(p=>p.camp===c).forEach(p=>(groups[p.grupo] ??= []).push(p.nome));
+    players.filter(p=>p.camp===c && p.grupo).forEach(p=>(groups[p.grupo] ??= []).push(p.nome));
     const G = {};
     Object.keys(groups).sort().forEach(g=>{
       const ns = groups[g], ms = [];
       for (let i=0;i<ns.length;i++) for (let j=i+1;j<ns.length;j++){
-        const [a,b] = [ns[i],ns[j]].sort((x,y)=>x.localeCompare(y));
+        const [a,b] = [ns[i],ns[j]].sort(); // ordem por código (igual no Apps Script)
         ms.push(mk(`${c}|${g}|${a} x ${b}`, c, 'Grupo '+g, a, b, 'G'+g));
       }
       const t = Object.fromEntries(ns.map(n=>[n,{nome:n,j:0,v:0,gp:0,gc:0}]));
@@ -428,6 +444,12 @@ function vBracket(c){
 function vAdmin(){
   if (!adminPass) return `<h2>Área do organizador</h2><p class="lead">Digite a senha (fica na aba Config da planilha).</p>
     <form id="login" class="card"><input class="search" type="password" id="senha" placeholder="Senha" autocomplete="current-password"><button class="btn" ${busy?'disabled':''}>Entrar</button></form>`;
+  const T = [['jogos','Jogos'],['jog','Jogadores'],['ch','Chaves'],['q','Quadra']];
+  const body = admTab==='jog' ? vAdmJogadores() : admTab==='ch' ? vAdmChaves() : admTab==='q' ? vAdmQuadra() : vAdmJogos();
+  return `<div class="adm"><div class="chips admtabs">${T.map(([k,n])=>`<button data-act="admtab" data-t="${k}" class="${k===admTab?'on':''}">${n}</button>`).join('')}</div>${body}</div>`;
+}
+
+function vAdmJogos(){
   const toBook = M.matches.filter(m=>m.status==='marcar');
   const sorted = m => common(m).sort((x,y)=>contention(x,m)-contention(y,m) || x.localeCompare(y));
   const ready = toBook.filter(m=>common(m).length).sort((a,b)=>common(a).length-common(b).length);
@@ -466,11 +488,176 @@ function vAdmin(){
   <p><button class="link" data-act="adminOut">Sair da área do organizador</button></p></div>`;
 }
 
+/* ===== Admin: edição completa ===== */
+let admTab = 'jogos', edCamp = null, ed = null, discardArmed = false;
+const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const HORAS = Array.from({length:18}, (_,i)=>pad(i+6)+':00'); // 06:00 … 23:00
+
+function edFor(kind){
+  if (kind==='jog') {
+    const g = {}; M.players.filter(p=>p.camp===edCamp).forEach(p=>(g[p.grupo] ??= []).push({nome:p.nome, orig:p.nome}));
+    return {kind, camp:edCamp, grupos:g, dirty:false};
+  }
+  if (kind==='ch') return {kind, camp:edCamp, linhas:D.chave.filter(r=>r[0]===edCamp).map(r=>[r[1],r[2],r[3]]), dirty:false};
+  const c = D.config || {};
+  return {kind:'q', dirty:false, v:{NOME_EVENTO:c.NOME_EVENTO||'', INICIO:c.INICIO||'', FIM:c.FIM||''},
+    horas:{HORARIOS_SEG_SEX:new Set(list(c.HORARIOS_SEG_SEX)), HORARIOS_SAB:new Set(list(c.HORARIOS_SAB)), HORARIOS_DOM:new Set(list(c.HORARIOS_DOM))},
+    bloq:D.bloqueios.map(r=>[r[0], r[1]?String(r[1]).padStart(5,'0'):'', r[2]||''])};
+}
+function ensureEd(kind){
+  if (!edCamp || !M.camps.includes(edCamp)) edCamp = M.camps[0] || null;
+  if (!ed || ed.kind!==kind || (kind!=='q' && ed.camp!==edCamp)) ed = edFor(kind);
+}
+function markDirty(){ ed.dirty = true; discardArmed = false; const b = $('#edSave'); if (b) { b.disabled = busy; b.textContent = b.dataset.label; } }
+function guardLeave(){ // true = pode sair
+  if (!ed?.dirty || discardArmed) { discardArmed = false; ed = null; return true; }
+  discardArmed = true; toast('Você tem alterações não salvas. Toque de novo pra descartar.', true); return false;
+}
+const saveBtn = (label) => `<div class="edsave"><button class="btn" id="edSave" data-act="edsave" data-label="${esc(label)}" ${!ed.dirty||busy?'disabled':''}>${busy?'Salvando…':ed.dirty?esc(label):'Tudo salvo'}</button>${ed.dirty?'<button class="btn ghost" data-act="eddiscard">Descartar</button>':''}</div>`;
+const campChips = () => `<div class="chips">${M.camps.map(c=>`<button data-act="edcamp" data-c="${esc(c)}" class="${c===edCamp?'on':''}">${esc(c)}</button>`).join('')}</div>`;
+
+function vAdmJogadores(){
+  ensureEd('jog');
+  const novo = `<details class="card"><summary>Novo torneio</summary><div class="row"><input class="search" id="novoT" placeholder="Ex.: Iniciante" style="margin:0;flex:1"><button class="btn" data-act="tnew">Criar</button></div></details>`;
+  if (!edCamp) return `<p class="lead">Nenhum torneio ainda.</p>${novo}`;
+  const gk = Object.keys(ed.grupos).sort((a,b)=>(a===''?1:0)-(b===''?1:0) || a.localeCompare(b));
+  const total = gk.reduce((n,g)=>n+ed.grupos[g].length,0);
+  const temChave = D.chave.some(r=>r[0]===edCamp);
+  return `${campChips()}
+  <p class="lead">${total} jogador${total===1?'':'es'} em ${gk.length} grupo${gk.length===1?'':'s'}. Os jogos de grupo (todos contra todos) são criados sozinhos.</p>
+  <div class="groups">${gk.map(g=>`<div class="card"><div class="ghead"><h3>${g?'Grupo '+esc(g):'Sem grupo'}</h3>${ed.grupos[g].length||!g?'':`<button class="x" data-act="gdel" data-g="${g}" aria-label="Remover grupo">×</button>`}</div>
+    ${ed.grupos[g].map((p,i)=>`<div class="edrow"><input data-ed="nome" data-g="${g}" data-i="${i}" value="${esc(p.nome)}" placeholder="Nome" aria-label="Nome">
+      <select data-ed="grupo" data-g="${g}" data-i="${i}" aria-label="Grupo">${gk.map(x=>`<option value="${x}" ${x===g?'selected':''}>${x||'—'}</option>`).join('')}</select>
+      <button class="x" data-act="jrm" data-g="${g}" data-i="${i}" aria-label="Remover">×</button></div>`).join('')}
+    <button class="link" data-act="jadd" data-g="${g}">+ Jogador</button></div>`).join('')}</div>
+  <div class="row"><button class="btn ghost" data-act="gadd">+ Novo grupo</button>${ed.grupos['']?'':'<button class="btn ghost" data-act="nogroup">+ Jogador sem grupo</button>'}</div>
+  <details class="card"><summary>Colar lista de uma vez</summary><p class="note">Um grupo por linha, assim: <b>A: João, Pedro, Maria</b>. Ou só os nomes, um por linha (entram em "Sem grupo"). Substitui a lista acima (ainda precisa salvar).</p>
+    <textarea id="bulk" rows="6" class="search" placeholder="A: João, Pedro, Maria&#10;B: Ana, Bia, Carla"></textarea><button class="btn ghost" data-act="jpaste">Usar esta lista</button></details>
+  ${ed.grupos['']?.length ? `<p class="note">Quem está em "Sem grupo" ainda não tem jogos. Use o seletor ao lado do nome pra pôr num grupo.</p>` : ''}
+  <p class="note">Renomear alguém mantém os jogos e horários dele. Trocar de grupo apaga os resultados de grupo dele.</p>
+  ${saveBtn('Salvar jogadores')}
+  ${!total && !temChave ? `<p><button class="link" data-act="tdel">Excluir o torneio ${esc(edCamp)}</button></p>` : ''}
+  ${novo}`;
+}
+
+function chaveOpts(i){
+  const gk = Object.keys(M.tables[edCamp]||{}).sort();
+  const o = [];
+  gk.forEach(g=>{ o.push(['1'+g, `1º do grupo ${g}`]); o.push(['2'+g, `2º do grupo ${g}`]); });
+  for (let k=1; k<=gk.length; k++) o.push(['M'+k, `${k}º melhor 2º`]);
+  ed.linhas.slice(0,i).forEach(l=>{ if (l[0]) o.push(['V:'+l[0], `Vencedor ${faseNome(l[0])}`]); });
+  M.players.filter(p=>p.camp===edCamp).sort((a,b)=>a.nome.localeCompare(b.nome)).forEach(p=>o.push([p.nome, p.nome]));
+  return o;
+}
+function vAdmChaves(){
+  ensureEd('ch');
+  if (!edCamp) return '<p class="lead">Crie um torneio primeiro, na aba Jogadores.</p>';
+  const sel = (i, j) => { const v = ed.linhas[i][j], os = chaveOpts(i); const has = !v || os.some(o=>o[0]===v);
+    return `<select data-ed="lado" data-i="${i}" data-j="${j}" aria-label="Lado ${j===1?'A':'B'}"><option value="">— escolher —</option>${os.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`).join('')}${has?'':`<option selected value="${esc(v)}">${esc(v)}</option>`}</select>`; };
+  return `${campChips()}
+  <p class="lead">Cada jogo do mata-mata: quem entra de cada lado. Use um modelo pra começar e ajuste.</p>
+  <div class="row" style="margin:0 0 12px"><button class="btn ghost" data-act="tpl" data-t="f">Só final</button><button class="btn ghost" data-act="tpl" data-t="s">Semi + final</button><button class="btn ghost" data-act="tpl" data-t="q">Quartas + semi + final</button></div>
+  ${ed.linhas.map((l,i)=>`<div class="card chrow"><div class="ghead"><h3>${esc(faseNome(l[0]||'?'))}</h3><button class="x" data-act="crm" data-i="${i}" aria-label="Remover jogo">×</button></div>
+    <div class="vsrow">${sel(i,1)}<span>×</span>${sel(i,2)}</div></div>`).join('') || '<p class="lead">Nenhum jogo de mata-mata.</p>'}
+  <div class="row"><button class="btn ghost" data-act="cadd">+ Jogo</button></div>
+  <p class="note">Ordem importa: os vencedores de Quartas 1 e 2 se enfrentam na Semi 1, os de Quartas 3 e 4 na Semi 2.</p>
+  ${saveBtn('Salvar chave')}`;
+}
+
+function vAdmQuadra(){
+  ensureEd('q');
+  const dias = [['HORARIOS_SEG_SEX','Segunda a sexta'],['HORARIOS_SAB','Sábado'],['HORARIOS_DOM','Domingo']];
+  const allH = [...new Set([...ed.horas.HORARIOS_SEG_SEX, ...ed.horas.HORARIOS_SAB, ...ed.horas.HORARIOS_DOM])].sort();
+  return `<div class="card"><h3>Evento</h3>
+    <label class="fl">Nome<input data-ed="v" data-k="NOME_EVENTO" value="${esc(ed.v.NOME_EVENTO)}"></label>
+    <div class="two"><label class="fl">Primeiro dia<input type="date" data-ed="v" data-k="INICIO" value="${esc(ed.v.INICIO)}"></label>
+    <label class="fl">Último dia<input type="date" data-ed="v" data-k="FIM" value="${esc(ed.v.FIM)}"></label></div></div>
+  <div class="card"><h3>Horários da quadra</h3><p class="note" style="margin-top:0">Toque pra ligar ou desligar cada horário de início.</p>
+    ${dias.map(([k,n])=>`<p class="sec">${n} · ${ed.horas[k].size} horário${ed.horas[k].size===1?'':'s'}</p><div class="slots">${HORAS.map(h=>`<button class="slot sm${ed.horas[k].has(h)?' on':''}" data-act="hora" data-k="${k}" data-h="${h}">${h.slice(0,2)}h</button>`).join('')}</div>`).join('')}
+  </div>
+  <div class="card"><h3>Bloqueios</h3><p class="note" style="margin-top:0">Feriado, aula, manutenção: tire um horário ou o dia inteiro.</p>
+    ${ed.bloq.length ? ed.bloq.map((b,i)=>`<div class="edrow"><span>${esc(b[0] ? dayShort(b[0]) : '')} · ${esc(b[1]||'dia todo')}${b[2]?' · '+esc(b[2]):''}</span><button class="x" data-act="brm" data-i="${i}" aria-label="Remover bloqueio">×</button></div>`).join('') : '<p class="lead">Nenhum bloqueio.</p>'}
+    <div class="two"><label class="fl">Dia<input type="date" id="bD"></label><label class="fl">Horário<select id="bH"><option value="">Dia todo</option>${allH.map(h=>`<option>${h}</option>`).join('')}</select></label></div>
+    <label class="fl">Motivo (opcional)<input id="bM" placeholder="Ex.: feriado"></label>
+    <button class="btn ghost" data-act="badd">+ Adicionar bloqueio</button></div>
+  ${saveBtn('Salvar quadra')}
+  <details class="card"><summary>Trocar senha do organizador</summary><div class="row"><input class="search" id="novaS" type="password" placeholder="Nova senha" style="margin:0;flex:1"><button class="btn" data-act="senha">Trocar</button></div></details>`;
+}
+
+async function edSave(){
+  if (!ed?.dirty) return;
+  if (ed.kind==='jog') {
+    const lista = [], ren = [];
+    Object.keys(ed.grupos).forEach(g=>ed.grupos[g].forEach(p=>{ const n = p.nome.trim(); if (!n) return; lista.push([n,g]); if (p.orig && p.orig!==n) ren.push([p.orig,n]); }));
+    if (await send({acao:'jogadores', senha:adminPass, camp:ed.camp, lista, renomes:ren}, 'Jogadores salvos ✓')) { ed = null; render(); }
+  } else if (ed.kind==='ch') {
+    if (await send({acao:'chave', senha:adminPass, camp:ed.camp, linhas:ed.linhas}, 'Chave salva ✓')) { ed = null; render(); }
+  } else {
+    const v = {...ed.v}; Object.keys(ed.horas).forEach(k=>v[k] = [...ed.horas[k]].sort().join(', '));
+    if (v.INICIO && v.FIM && v.FIM < v.INICIO) return toast('O último dia está antes do primeiro.', true);
+    const bloq = ed.bloq;
+    if (await send({acao:'config', senha:adminPass, valores:v}, null) && await send({acao:'bloqueios', senha:adminPass, linhas:bloq}, 'Quadra salva ✓')) { ed = null; render(); }
+  }
+}
+async function setCamps(list, msg){ return send({acao:'config', senha:adminPass, valores:{CAMPEONATOS:list.join(', ')}}, msg); }
+
+function admClick(a, t){
+  const g = t.dataset.g, i = +t.dataset.i;
+  switch (a) {
+    case 'admtab': if (t.dataset.t!==admTab && guardLeave()) { admTab = t.dataset.t; render(); } return true;
+    case 'edcamp': if (t.dataset.c!==edCamp && guardLeave()) { edCamp = t.dataset.c; render(); } return true;
+    case 'edsave': edSave(); return true;
+    case 'eddiscard': ed = null; render(); return true;
+    case 'jadd': ed.grupos[g].push({nome:'', orig:''}); markDirty(); render(); setTimeout(()=>{ const x = document.querySelectorAll(`[data-ed=nome][data-g="${g}"]`); x[x.length-1]?.focus(); }); return true;
+    case 'jrm': ed.grupos[g].splice(i,1); markDirty(); render(); return true;
+    case 'gadd': { const n = LETRAS.split('').find(l=>!ed.grupos[l]); if (n) { ed.grupos[n] = [{nome:'',orig:''}]; markDirty(); render(); } return true; }
+    case 'nogroup': ed.grupos[''] = [{nome:'',orig:''}]; markDirty(); render(); return true;
+    case 'gdel': delete ed.grupos[g]; markDirty(); render(); return true;
+    case 'jpaste': {
+      const txt = $('#bulk').value; const ng = {}; const old = Object.values(ed.grupos).flat().map(p=>p.orig).filter(Boolean);
+      txt.split('\n').forEach(l=>{ let m = l.match(/^\s*(?:grupo\s+)?([A-Za-z])\s*[:\-–]\s*(.+)$/i);
+        if (!m) { const n = l.replace(/^\s*\d+\s*[-.)]\s*/,'').replace(/[✅✔☑️]/g,'').trim(); if (n) (ng[''] ??= []).push({nome:n, orig: old.includes(n)?n:''}); return; }
+        ng[m[1].toUpperCase()] = m[2].split(/[,;]/).map(s=>s.trim()).filter(Boolean).map(n=>({nome:n, orig: old.includes(n)?n:''})); });
+      if (!Object.keys(ng).length) { toast('Não entendi a lista. Use uma linha por grupo: "A: João, Pedro".', true); return true; }
+      ed.grupos = ng; markDirty(); render(); return true; }
+    case 'tnew': { const n = $('#novoT').value.trim(); if (!n) return true; if (M.camps.includes(n)) { toast('Esse torneio já existe.', true); return true; }
+      setCamps([...M.camps, n], 'Torneio criado ✓').then(ok=>{ if (ok) { edCamp = n; ed = null; render(); } }); return true; }
+    case 'tdel': setCamps(M.camps.filter(c=>c!==edCamp), 'Torneio excluído').then(ok=>{ if (ok) { edCamp = null; ed = null; render(); } }); return true;
+    case 'tpl': {
+      const T = {f:[['F','1A','1B']], s:[['SF1','',''],['SF2','',''],['F','V:SF1','V:SF2']],
+        q:[['QF1','',''],['QF2','',''],['QF3','',''],['QF4','',''],['SF1','V:QF1','V:QF2'],['SF2','V:QF3','V:QF4'],['F','V:SF1','V:SF2']]};
+      ed.linhas = T[t.dataset.t].map(r=>r.slice()); markDirty(); render(); return true; }
+    case 'cadd': { const used = new Set(ed.linhas.map(l=>l[0])); let k = 1; while (used.has('J'+k)) k++; ed.linhas.push(['J'+k,'','']); markDirty(); render(); return true; }
+    case 'crm': ed.linhas.splice(i,1); markDirty(); render(); return true;
+    case 'hora': { const s = ed.horas[t.dataset.k], h = t.dataset.h; s.has(h) ? s.delete(h) : s.add(h); markDirty(); render(); return true; }
+    case 'badd': { const d = $('#bD').value, h = $('#bH').value, m = $('#bM').value.trim(); if (!d) { toast('Escolha o dia.', true); return true; }
+      ed.bloq.push([d,h,m]); ed.bloq.sort((x,y)=>(x[0]+x[1]).localeCompare(y[0]+y[1])); markDirty(); render(); return true; }
+    case 'brm': ed.bloq.splice(i,1); markDirty(); render(); return true;
+    case 'senha': { const s = $('#novaS').value; if (s.length < 4) { toast('Use pelo menos 4 caracteres.', true); return true; }
+      send({acao:'config', senha:adminPass, valores:{}, novaSenha:s}, 'Senha trocada ✓').then(ok=>{ if (ok) { adminPass = s; ls.set('fast_admin', s); } }); return true; }
+  }
+  return false;
+}
+function admInput(t){
+  const k = t.dataset.ed; if (!k || !ed) return false;
+  if (k==='nome') { ed.grupos[t.dataset.g][+t.dataset.i].nome = t.value; markDirty(); return true; }
+  if (k==='v') { ed.v[t.dataset.k] = t.value; markDirty(); return true; }
+  return false;
+}
+function admChange(t){
+  const k = t.dataset.ed; if (!k || !ed) return false;
+  if (k==='grupo') { const g = t.dataset.g, i = +t.dataset.i, p = ed.grupos[g].splice(i,1)[0]; ed.grupos[t.value].push(p); markDirty(); render(); return true; }
+  if (k==='lado') { ed.linhas[+t.dataset.i][+t.dataset.j] = t.value; markDirty(); return true; }
+  if (k==='v') { ed.v[t.dataset.k] = t.value; markDirty(); return true; }
+  return false;
+}
+
 /* ===== Eventos ===== */
 document.addEventListener('click', async e=>{
   const t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
   if (t.dataset.tab) { tab = t.dataset.tab; if (tab!=='admin' && location.hash==='#admin') history.replaceState(null,'',location.pathname); render(); scrollTo(0,0); return; }
   const a = t.dataset.act, id = t.dataset.id;
+  if (tab==='admin' && adminPass && admClick(a, t)) return;
   if (a==='iam') { me = t.dataset.n; ls.set('fast_nome', me); draft = null; filtro=''; render(); scrollTo(0,0); }
   else if (a==='logout') { me = null; ls.set('fast_nome', null); draft = null; render(); }
   else if (a==='slot') { const k = t.dataset.k; draft.has(k) ? draft.delete(k) : draft.add(k); render(); }
@@ -491,8 +678,8 @@ document.addEventListener('click', async e=>{
     try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
   else if (a==='adminOut') { adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
-document.addEventListener('change', e=>{ const t = e.target; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
-document.addEventListener('input', e=>{ if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
+document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
+document.addEventListener('input', e=>{ if (admInput(e.target)) return; if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
 document.addEventListener('submit', async e=>{
   if (e.target.id!=='login') return; e.preventDefault();
   const s = $('#senha').value; if (!s) return;
@@ -520,12 +707,12 @@ async function load(){
   }
 }
 // Atualiza sozinho a cada 2 min (sem atrapalhar quem está marcando)
-setInterval(async ()=>{ if (busy || document.hidden || (draft && !sameSet(draft, M?.disp?.[me]||new Set()))) return; try { setD(await api()); render(); } catch(e){} }, 120000);
+setInterval(async ()=>{ if (busy || document.hidden || ed?.dirty || (draft && !sameSet(draft, M?.disp?.[me]||new Set()))) return; try { setD(await api()); render(); } catch(e){} }, 120000);
 
 /* ===== Modo demonstração (sem planilha) ===== */
 function demoSeed(){
   const hoje = pdate(ymd(new Date()));
-  const cfg = { NOME_EVENTO:'3º Dia de Jogos', INICIO: ymd(hoje), FIM: ymd(addDays(hoje, 27)), HORARIOS_SEG_SEX:'12:00, 17:00, 22:00', HORARIOS_SAB:'16:00, 17:00, 18:00, 19:00, 20:00', HORARIOS_DOM:'10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00' };
+  const cfg = { NOME_EVENTO:'3º Dia de Jogos', CAMPEONATOS:'Iniciante, Intermediário, Feminino', INICIO: ymd(hoje), FIM: ymd(addDays(hoje, 27)), HORARIOS_SEG_SEX:'12:00, 17:00, 22:00', HORARIOS_SAB:'16:00, 17:00, 18:00, 19:00, 20:00', HORARIOS_DOM:'10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00' };
   const G = { A:['Bruno Lima','Caio Rocha','Diego Alves'], B:['Eduardo Reis','Felipe Costa','Gustavo Melo'], C:['Henrique Dias','Igor Santos','João Pedro'], D:['Lucas Prado','Marcelo Faria','Nícolas Torres'], E:['Otávio Ramos','Paulo Vieira','Rafael Souza'] };
   const F = { A:['Ana Clara','Beatriz Nunes','Carla Mendes'], B:['Daniela Pires','Elisa Moura','Fernanda Luz'] };
   const jogadores = [];
@@ -535,11 +722,11 @@ function demoSeed(){
   const chave = [[c,'QF1','1E','M3'],[c,'QF2','1D','M2'],[c,'QF3','M1','1A'],[c,'QF4','1B','1C'],[c,'SF1','V:QF1','V:QF2'],[c,'SF2','V:QF3','V:QF4'],[c,'F','V:SF1','V:SF2'],['Feminino','F','1A','1B']];
   D = { config:cfg, jogadores, chave, jogos:[], disp:[], bloqueios:[] };
   const S = allSlots();
-  const id = (camp,g,a,b) => `${camp}|${g}|${[a,b].sort((x,y)=>x.localeCompare(y)).join(' x ')}`;
-  const res = (camp,g,a,b,ga,gb) => { const [x,y] = [a,b].sort((p,q)=>p.localeCompare(q)); const sw = x!==a; D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,'','',sw?gb:ga,sw?ga:gb,'','']); };
+  const id = (camp,g,a,b) => `${camp}|${g}|${[a,b].sort().join(' x ')}`;
+  const res = (camp,g,a,b,ga,gb) => { const [x,y] = [a,b].sort(); const sw = x!==a; D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,'','',sw?gb:ga,sw?ga:gb,'','']); };
   res(c,'A','Bruno Lima','Caio Rocha',6,3); res(c,'A','Bruno Lima','Diego Alves',5,4); res(c,'A','Caio Rocha','Diego Alves',6,2);
   res(c,'B','Eduardo Reis','Felipe Costa',4,6);
-  const book = (camp,g,a,b,k) => { const [x,y] = [a,b].sort((p,q)=>p.localeCompare(q)); D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,k.slice(0,10),k.slice(11),'','','','']); };
+  const book = (camp,g,a,b,k) => { const [x,y] = [a,b].sort(); D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,k.slice(0,10),k.slice(11),'','','','']); };
   book(c,'B','Eduardo Reis','Gustavo Melo',S[1]); book(c,'C','Henrique Dias','Igor Santos',S[2]); book('Feminino','A','Ana Clara','Beatriz Nunes',S[4]);
   const pickS = idx => idx.map(i=>S[i]).filter(Boolean).join(', ');
   D.disp = [['Henrique Dias',pickS([3,6,9,12])],['João Pedro',pickS([6,9,15])],['Lucas Prado',pickS([5,8,11,14])],['Marcelo Faria',pickS([8,11,20])],['Nícolas Torres',pickS([3,5])],['Otávio Ramos',pickS([7,10])],['Daniela Pires',pickS([5,7,13])],['Elisa Moura',pickS([5,13])]];
@@ -557,6 +744,14 @@ function demoApi(req){
       if (req.acao==='marcar') { if (D.jogos.some(r=>r[0]!==req.id && r[5]===req.data && r[6]===req.hora)) throw new Error('Esse horário acabou de ser ocupado.'); up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,6:req.data,7:req.hora}); }
       else if (req.acao==='desmarcar') up(req.id,{6:'',7:''});
       else if (req.acao==='placar') up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,8:req.ga,9:req.gb});
+      else if (req.acao==='config') { Object.assign(D.config, req.valores||{}); }
+      else if (req.acao==='jogadores') {
+        const lista = req.lista.map(l=>[l[0].trim(), req.camp, l[1]]); const all = D.jogadores.filter(r=>r[1]!==req.camp).concat(lista);
+        const seen = new Set(); for (const r of all) { if (seen.has(r[0])) throw new Error('Nome repetido: '+r[0]); seen.add(r[0]); }
+        (req.renomes||[]).forEach(([de,para])=>{ D.disp.forEach(r=>{ if (r[0]===de) r[0]=para; }); D.jogos.forEach(r=>{ const p = String(r[0]).split('|'); if (p.length===3) { const ns = p[2].split(' x ').map(x=>x===de?para:x), o = ns.slice().sort(); r[0]=p[0]+'|'+p[1]+'|'+o.join(' x '); if (o[0]!==ns[0]) [r[7],r[8]]=[r[8],r[7]]; r[3]=o[0]; r[4]=o[1]; } }); });
+        D.jogadores = all; }
+      else if (req.acao==='chave') { D.chave = D.chave.filter(r=>r[0]!==req.camp).concat(req.linhas.filter(l=>l[0]).map(l=>[req.camp, ...l])); }
+      else if (req.acao==='bloqueios') { D.bloqueios = req.linhas; }
     }
   }
   ls.set('fast_demo', JSON.stringify(D));

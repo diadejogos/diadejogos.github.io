@@ -54,6 +54,9 @@ function setup() {
       ['HORARIOS_DOM', '10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00'],
     ]);
   }
+  // chaves que versões novas precisam (não mexe nas que já existem)
+  const tem = ler('Config').map(function (l) { return l[0]; });
+  if (tem.indexOf('CAMPEONATOS') < 0) cfg.appendRow(['CAMPEONATOS', 'Iniciante, Intermediário, Feminino']);
   const chave = ss.getSheetByName('Chave');
   if (chave.getLastRow() === 1) {
     const c = 'Intermediário';
@@ -97,6 +100,10 @@ function acao(r) {
     case 'marcar': return marcar(r);
     case 'desmarcar': return upsert('Jogos', r.id, { 6: '', 7: '', 11: new Date() });
     case 'placar': return placar(r);
+    case 'config': return salvarConfig(r);
+    case 'jogadores': return salvarJogadores(r);
+    case 'chave': return salvarChave(r);
+    case 'bloqueios': return salvarBloqueios(r);
     default: throw new Error('Ação desconhecida: ' + r.acao);
   }
 }
@@ -126,6 +133,100 @@ function placar(r) {
   if (isNaN(ga) || isNaN(gb) || ga < 0 || gb < 0) throw new Error('Placar inválido.');
   if (ga === gb) throw new Error('Placar empatado: registre com o game extra.');
   upsert('Jogos', r.id, { 2: r.camp, 3: r.fase, 4: r.a, 5: r.b, 8: ga, 9: gb, 10: r.obs || '', 11: new Date() });
+}
+
+/* ---------- edição pelo admin ---------- */
+
+const CONFIG_EDITAVEL = ['NOME_EVENTO', 'INICIO', 'FIM', 'HORARIOS_SEG_SEX', 'HORARIOS_SAB', 'HORARIOS_DOM', 'CAMPEONATOS'];
+
+function salvarConfig(r) {
+  const v = r.valores || {};
+  Object.keys(v).forEach(function (k) {
+    if (CONFIG_EDITAVEL.indexOf(k) < 0) return;
+    if ((k === 'INICIO' || k === 'FIM') && v[k] && !RE_DATA.test(v[k])) throw new Error('Data inválida em ' + k);
+    upsert('Config', k, { 2: String(v[k]) });
+  });
+  if (r.novaSenha) upsert('Config', 'ADMIN_SENHA', { 2: String(r.novaSenha) });
+}
+
+/** Substitui os jogadores de um campeonato. r.lista = [[nome, grupo]], r.renomes = [[de, para]] */
+function salvarJogadores(r) {
+  const camp = String(r.camp || '').trim();
+  if (!camp) throw new Error('Campeonato vazio.');
+  const lista = (r.lista || []).map(function (l) { return [String(l[0] || '').trim(), String(l[1] || '').trim().toUpperCase()]; })
+    .filter(function (l) { return l[0]; });
+  const outros = ler('Jogadores').filter(function (l) { return l[1] !== camp; });
+  const vistos = {};
+  outros.concat(lista).forEach(function (l) {
+    if (vistos[l[0]]) throw new Error('Nome repetido: ' + l[0] + '. Use nomes diferentes (ex.: com sobrenome).');
+    vistos[l[0]] = 1;
+  });
+  lista.forEach(function (l) { if (!/^[A-Z]?$/.test(l[1])) throw new Error('Grupo inválido para ' + l[0] + ' (use uma letra).'); });
+  (r.renomes || []).forEach(function (x) { if (x[0] && x[1] && x[0] !== x[1]) renomear(String(x[0]), String(x[1]).trim()); });
+  substituir('Jogadores', outros.concat(lista.map(function (l) { return [l[0], camp, l[1]]; })));
+}
+
+function renomear(de, para) {
+  // Jogos: o ID dos jogos de grupo leva os nomes em ordem; refaz o ID e troca os lados se a ordem mudar
+  const sh = aba('Jogos'), n = sh.getLastRow();
+  if (n > 1) {
+    const rg = sh.getRange(2, 1, n - 1, ABAS.Jogos.length), vals = rg.getValues();
+    vals.forEach(function (l) {
+      const partes = String(l[0]).split('|');
+      if (partes.length === 3 && partes[2].indexOf(' x ') > 0) {
+        const nomes = partes[2].split(' x ').map(function (x) { return x === de ? para : x; });
+        const ord = nomes.slice().sort();
+        l[0] = partes[0] + '|' + partes[1] + '|' + ord.join(' x ');
+        // placar está na ordem antiga (nomes[0] = Games A): acompanha a nova ordem
+        if (ord[0] !== nomes[0]) { const t = l[7]; l[7] = l[8]; l[8] = t; }
+        l[3] = ord[0]; l[4] = ord[1];
+      } else {
+        if (l[3] === de) l[3] = para;
+        if (l[4] === de) l[4] = para;
+      }
+    });
+    rg.setValues(vals);
+  }
+  ['Disponibilidade'].forEach(function (nome) {
+    const s = aba(nome), m = s.getLastRow();
+    if (m < 2) return;
+    const r = s.getRange(2, 1, m - 1, 1), v = r.getValues();
+    v.forEach(function (l) { if (l[0] === de) l[0] = para; });
+    r.setValues(v);
+  });
+  const c = aba('Chave'), k = c.getLastRow();
+  if (k > 1) {
+    const r = c.getRange(2, 3, k - 1, 2), v = r.getValues();
+    v.forEach(function (l) { if (l[0] === de) l[0] = para; if (l[1] === de) l[1] = para; });
+    r.setValues(v);
+  }
+}
+
+/** Substitui a chave de um campeonato. r.linhas = [[jogo, ladoA, ladoB]] */
+function salvarChave(r) {
+  const camp = String(r.camp || '').trim();
+  if (!camp) throw new Error('Campeonato vazio.');
+  const linhas = (r.linhas || []).map(function (l) { return [camp, String(l[0] || '').trim().toUpperCase(), String(l[1] || '').trim(), String(l[2] || '').trim()]; })
+    .filter(function (l) { return l[1]; });
+  const outros = ler('Chave').filter(function (l) { return l[0] !== camp; });
+  substituir('Chave', outros.concat(linhas));
+}
+
+/** Substitui todos os bloqueios. r.linhas = [[data, hora, motivo]] */
+function salvarBloqueios(r) {
+  const linhas = (r.linhas || []).map(function (l) { return [String(l[0] || ''), String(l[1] || ''), String(l[2] || '')]; })
+    .filter(function (l) { return RE_DATA.test(l[0]) && (!l[1] || RE_HORA.test(l[1])); });
+  substituir('Bloqueios', linhas);
+}
+
+/** Reescreve todas as linhas (abaixo do cabeçalho) de uma aba. */
+function substituir(nome, linhas) {
+  const sh = aba(nome), w = ABAS[nome].length, n = sh.getLastRow();
+  if (n > 1) sh.getRange(2, 1, n - 1, w).clearContent();
+  if (!linhas.length) return;
+  const rg = sh.getRange(2, 1, linhas.length, w);
+  rg.setNumberFormat('@');
+  rg.setValues(linhas.map(function (l) { const x = l.slice(0, w); while (x.length < w) x.push(''); return x; }));
 }
 
 /* ---------- planilha ---------- */
