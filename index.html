@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3º Dia de Jogos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: bilhete simples de clube — calmo, direto, sem marca
+   IDEA: a folha de horários pregada no mural da quadra
+   PICTURE: a grade de horários do jogador, tocável
+   COLOUR/TYPE: papel branco, tinta quase preta, um único destaque terracota (saibro); só Inter
+   LAYOUT: uma coluna para celular, máx. 640px, botão salvar fixo embaixo */
+:root{color-scheme:light dark;--bg:light-dark(#fafaf9,#121212);--card:light-dark(#fff,#1c1c1c);--ink:light-dark(#18181b,#f2f2f0);--mute:light-dark(#71717a,#a1a1aa);--line:light-dark(#e7e5e4,#2e2e2e);--soft:light-dark(#f4f4f3,#232323);--acc:light-dark(#c2410c,#fb8a55);--ok:light-dark(#15803d,#4ade80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.15;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{font-size:13px;color:var(--mute);text-align:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+.demo button{border:0;background:none;padding:0;text-decoration:underline;color:inherit;font-size:13px}
+header{border-bottom:1px solid var(--line);background:var(--card)}
+.top{padding:18px 0 6px}
+header h1{font-size:24px;font-weight:700}
+header p{margin:0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:none;border:0;background:none;color:var(--mute);padding:12px 12px;font-weight:600;border-bottom:2px solid transparent;min-height:44px}
+.tabs button:first-child{padding-left:0}
+.tabs button.on{color:var(--ink);border-color:var(--ink)}
+</style>
+<div class="demo" id="demo" hidden>Demonstração com dados de exemplo · senha do admin: <b>admin</b> · <button id="resetDemo">recomeçar</button></div>
+<header>
+  <div class="wrap">
+    <div class="top"><h1 id="evento">3º Dia de Jogos</h1><p>Agenda da quadra</p></div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="me">Meus jogos</button>
+      <button data-tab="agenda">Agenda</button>
+      <button data-tab="tabela">Tabela</button>
+      <button data-tab="admin" id="tabAdmin" hidden>Admin</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding:20px 0 120px}
+h2{font-size:22px;font-weight:700;margin:28px 0 4px}
+h2:first-child{margin-top:4px}
+.lead{color:var(--mute);margin:0 0 14px}
+.who{display:flex;justify-content:space-between;align-items:baseline;gap:10px;color:var(--mute);font-size:14px}
+.who b{color:var(--ink)}
+.link{border:0;background:none;color:var(--ink);font-weight:600;padding:8px 0;text-decoration:underline;white-space:nowrap;font-size:14px}
+.btn{border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;padding:12px 18px;min-height:48px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px}
+.ok-line{display:flex;gap:8px;align-items:center;color:var(--ok);font-weight:600;font-size:15px;margin:0 0 14px}
+</style>
+<main class="wrap" id="app"><p>Carregando…</p></main>
+
+<style>
+.mc{display:grid;grid-template-columns:70px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px}
+.when{text-align:center;font-size:12px;color:var(--mute);line-height:1.25;white-space:nowrap}
+.when b{display:block;font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.when.todo{color:var(--acc);font-weight:600;font-size:13px;white-space:normal}
+.mc .vs{font-weight:600}
+.mc small{display:block;color:var(--mute);font-size:13px}
+.mc small.acc{color:var(--acc)}.mc small.ok{color:var(--ok)}
+.days{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px}
+.day{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.day:last-child{border-bottom:0}
+.day .d{font-weight:600;line-height:1.2;padding-top:12px}
+.day .d small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.slots{display:flex;flex-wrap:wrap;gap:6px}
+.slot{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:72px;min-height:44px;padding:8px 10px;font-weight:600;font-variant-numeric:tabular-nums}
+.slot.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.slot.on::before{content:"✓ "}
+.more{margin-top:10px;width:100%}
+.savebar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:5}
+.savebar .wrap{display:flex;gap:10px;padding:0}
+.savebar .btn:last-child{flex:1}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:9;max-width:90vw}
+.toast.err{background:var(--acc);color:#fff}
+.pick{display:flex;flex-wrap:wrap;gap:8px}
+.pick button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 14px;min-height:48px;font-weight:500}
+.search{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);font-size:16px;min-height:48px;margin-bottom:8px}
+.sec{font-size:13px;color:var(--mute);margin:18px 0 8px}
+</style>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px}
+.chips button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:600}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.groups .card{margin:0}
+.groups h3{font-size:15px;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}
+th,td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}
+tr:last-child td{border-bottom:0}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--mute);font-weight:500}
+tr.first td:first-child{font-weight:700}
+tr.first td:first-child::after{content:" ✓";color:var(--ok)}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+/* chave do mata-mata */
+.bracket{display:flex;overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.round{display:flex;flex-direction:column;flex:none;width:188px;scroll-snap-align:start}
+.round+.round{margin-left:28px}
+.round>h4{margin:0 0 8px;font-size:13px;color:var(--mute);font-weight:600}
+.rbody{display:flex;flex-direction:column;flex:1}
+.cell{flex:1;display:flex;align-items:center;position:relative;padding:10px 0}
+.pair{flex:1;display:flex;flex-direction:column;position:relative}
+.round:not(:last-child) .pair::after{content:"";position:absolute;right:-15px;top:25%;bottom:25%;width:14px;border:1.5px solid var(--mute);border-left:0;border-radius:0 6px 6px 0;opacity:.5}
+.round:not(:last-child) .pair>.cell:only-child::after{content:"";position:absolute;right:-15px;top:50%;width:14px;border-top:1.5px solid var(--mute);opacity:.5}
+.round+.round .cell::before{content:"";position:absolute;left:-14px;top:50%;width:13px;border-top:1.5px solid var(--mute);opacity:.5}
+.bm{width:100%;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:14px}
+.bm .s{display:flex;justify-content:space-between;gap:6px;padding:7px 10px;white-space:nowrap}
+.bm .s+.s{border-top:1px solid var(--line)}
+.bm .s span{overflow:hidden;text-overflow:ellipsis}
+.bm .s.tbd{color:var(--mute)}
+.bm .s.w{font-weight:700}
+.bm .s b{font-variant-numeric:tabular-nums}
+.bm .t{font-size:11px;color:var(--mute);padding:4px 10px;background:var(--soft);border-top:1px solid var(--line)}
+</style>
+
+<style>
+.adm h3{font-size:18px;margin:2px 0 2px}
+.adm .meta{font-size:13px;color:var(--mute)}
+.adm .av{font-size:14px;color:var(--mute);margin:4px 0 0}
+.adm .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.adm select{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--card);min-height:48px;max-width:100%}
+.sug{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:48px;font-weight:600;text-align:left;line-height:1.2}
+.sug small{display:block;font-size:11px;font-weight:500;color:var(--mute)}
+.sug.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.sug.on small{color:inherit;opacity:.75}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:8px 12px;align-items:center;margin-top:10px;max-width:340px}
+.sgrid input{width:72px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--card);font-size:18px;font-weight:700;min-height:48px}
+.sgrid label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warnbox{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
+details{margin-top:10px}
+details summary{cursor:pointer;font-weight:600;padding:10px 0}
+footer{text-align:center;padding:10px 0 30px}
+footer a{font-size:13px;color:var(--mute)}
+</style>
+<footer class="wrap"><a href="#admin">Área do organizador</a></footer>
+
+<script>
+{
+/* ===== Configuração =====
+   Cole aqui a URL da implantação do Apps Script (termina em /exec).
+   Vazio = modo demonstração com dados de exemplo. */
+const API_URL = '';
+
+const DEMO = !API_URL;
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls = { get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }, set(k,v){ try { v==null ? localStorage.removeItem(k) : localStorage.setItem(k,v); } catch(e){} } };
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pdate = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s||''); return m ? new Date(+m[1], m[2]-1, +m[3]) : null; };
+const addDays = (d,n) => new Date(d.getFullYear(), d.getMonth(), d.getDate()+n);
+const DIAS = ['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
+const DC = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+const ddmm = s => s.slice(8,10)+'/'+s.slice(5,7);
+const slotDate = k => { const [d,h] = k.split(' '); const dt = pdate(d); const [hh,mm] = h.split(':'); return new Date(dt.getFullYear(), dt.getMonth(), dt.getDate(), +hh, +mm); };
+const dayName = d => { const t = ymd(new Date()), a = ymd(addDays(new Date(),1)); return d===t ? 'Hoje' : d===a ? 'Amanhã' : DIAS[pdate(d).getDay()]; };
+const dayShort = d => `${DC[pdate(d).getDay()]} ${ddmm(d)}`;
+const fmtSlot = k => { if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(k||'')) return 'sem horário'; const [d,h] = k.split(' '); return `${DC[pdate(d).getDay()]} ${ddmm(d)} · ${h}`; };
+const list = s => String(s||'').split(/[,;\s]+/).map(x=>x.trim()).filter(x=>/^\d{1,2}:\d{2}$/.test(x)).map(x=>x.padStart(5,'0'));
+const num = v => { if (v===''||v==null) return null; const n = Number(v); return isNaN(n) ? null : n; };
+const sameSet = (a,b) => a.size===b.size && [...a].every(x=>b.has(x));
+
+let D = null, M = null;
+let tab = location.hash==='#admin' ? 'admin' : 'me';
+let me = ls.get('fast_nome');
+let draft = null, showDays = 7, campSel = null, filtro = '';
+let adminPass = ls.get('fast_admin');
+const adminSel = {};
+let busy = false;
+
+/* ===== API ===== */
+async function api(req){
+  if (DEMO) return demoApi(req);
+  const r = req ? await fetch(API_URL, { method:'POST', body: JSON.stringify(req) }) : await fetch(API_URL);
+  const j = await r.json();
+  if (j.ok === false) throw new Error(j.erro || 'Erro no servidor');
+  return j;
+}
+async function send(req, okMsg){
+  if (busy) return false;
+  busy = true; render();
+  try { D = await api(req); M = build(); toast(okMsg); return true; }
+  catch(e){ toast(e.message, true); return false; }
+  finally { busy = false; render(); }
+}
+function toast(msg, err){
+  if (!msg) return;
+  const t = document.createElement('div'); t.className = 'toast'+(err?' err':''); t.textContent = msg;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), err?5000:3000);
+}
+
+/* ===== Modelo: grupos, chave, horários ===== */
+function build(){
+  const players = D.jogadores.map(r=>({nome:r[0], camp:r[1], grupo:String(r[2]||'').toUpperCase()})).filter(p=>p.nome && p.camp);
+  const saved = {}; D.jogos.forEach(r=>{ if (r[0]) saved[r[0]] = {data:r[5], hora:r[6], ga:num(r[7]), gb:num(r[8]), obs:r[9]}; });
+  const disp = {}; D.disp.forEach(r=>{ disp[r[0]] = new Set(String(r[1]||'').split(',').map(s=>s.trim()).filter(Boolean)); });
+  const camps = [...new Set(players.map(p=>p.camp))];
+  const matches = [], tables = {}, kos = {};
+
+  const mk = (id, camp, fase, a, b, code) => {
+    const s = saved[id] || {};
+    const m = { id, camp, fase, code, a, b, data:s.data||'', hora:s.hora||'', ga:s.ga, gb:s.gb, obs:s.obs };
+    m.done = m.ga!=null && m.gb!=null && m.ga!==m.gb && a && b;
+    m.winner = m.done ? (m.ga>m.gb ? a : b) : null;
+    m.slot = m.data && m.hora ? m.data+' '+m.hora : '';
+    m.status = m.done ? 'fim' : (!a||!b) ? 'espera' : m.slot ? 'marcado' : 'marcar';
+    matches.push(m); return m;
+  };
+  const rank = (x,y) => y.v-x.v || y.gp-x.gp || (y.gp-y.gc)-(x.gp-x.gc) || x.nome.localeCompare(y.nome);
+
+  camps.forEach(c=>{
+    const groups = {};
+    players.filter(p=>p.camp===c).forEach(p=>(groups[p.grupo] ??= []).push(p.nome));
+    const G = {};
+    Object.keys(groups).sort().forEach(g=>{
+      const ns = groups[g], ms = [];
+      for (let i=0;i<ns.length;i++) for (let j=i+1;j<ns.length;j++){
+        const [a,b] = [ns[i],ns[j]].sort((x,y)=>x.localeCompare(y));
+        ms.push(mk(`${c}|${g}|${a} x ${b}`, c, 'Grupo '+g, a, b, 'G'+g));
+      }
+      const t = Object.fromEntries(ns.map(n=>[n,{nome:n,j:0,v:0,gp:0,gc:0}]));
+      ms.filter(m=>m.done).forEach(m=>{ const A=t[m.a], B=t[m.b]; A.j++; B.j++; A.gp+=m.ga; A.gc+=m.gb; B.gp+=m.gb; B.gc+=m.ga; (m.ga>m.gb?A:B).v++; });
+      const rows = Object.values(t).sort(rank);
+      const complete = ms.length>0 && ms.every(m=>m.done);
+      const clinched = rows.find(r=>r.v===ns.length-1 && r.j===ns.length-1);
+      G[g] = { g, rows, ms, complete, first: complete ? rows[0].nome : (clinched ? clinched.nome : null), second: complete ? (rows[1]?.nome||null) : null };
+    });
+    const gk = Object.keys(G);
+    const best = gk.length && gk.every(g=>G[g].complete) ? gk.map(g=>G[g].rows[1]).filter(Boolean).sort(rank).map(r=>r.nome) : null;
+    const ko = {};
+    const resolve = code => {
+      code = String(code||'').trim(); let x;
+      if ((x = code.match(/^1\s*([A-Z])$/i))) { const g=x[1].toUpperCase(); return {nome:G[g]?.first||null, label:`1º do grupo ${g}`}; }
+      if ((x = code.match(/^2\s*([A-Z])$/i))) { const g=x[1].toUpperCase(); return {nome:G[g]?.second||null, label:`2º do grupo ${g}`}; }
+      if ((x = code.match(/^M\s*(\d+)$/i))) { const i=+x[1]; return {nome:best?.[i-1]||null, label:`${i}º melhor 2º`}; }
+      if ((x = code.match(/^V\s*:\s*(\S+)$/i))) { const k=ko[x[1].toUpperCase()]; return {nome:k?.winner||null, label:`Vencedor ${faseNome(x[1].toUpperCase())}`}; }
+      return {nome: players.some(p=>p.nome===code) ? code : null, label: code || 'a definir'};
+    };
+    D.chave.filter(r=>r[0]===c && r[1]).forEach(r=>{
+      const code = String(r[1]).trim().toUpperCase();
+      const A = resolve(r[2]), B = resolve(r[3]);
+      const m = mk(`${c}|${code}`, c, faseNome(code), A.nome, B.nome, code);
+      m.la = A.label; m.lb = B.label; ko[code] = m;
+    });
+    tables[c] = G; kos[c] = ko;
+  });
+
+  const all = allSlots();
+  const taken = {}; matches.forEach(m=>{ if (m.slot) taken[m.slot] = m.id; });
+  const free = all.filter(k=>!taken[k]);
+  return { players, camps, matches, tables, kos, disp, all, free, taken };
+}
+function faseNome(code){
+  let x;
+  if ((x = /^QF(\d+)$/.exec(code))) return 'Quartas '+x[1];
+  if ((x = /^SF(\d+)$/.exec(code))) return 'Semi '+x[1];
+  if (code==='F') return 'Final';
+  return code;
+}
+function allSlots(){
+  const c = D.config || {};
+  const hoje = pdate(ymd(new Date()));
+  const ini = pdate(c.INICIO) || hoje, fim = pdate(c.FIM) || addDays(hoje, 30);
+  const semana = list(c.HORARIOS_SEG_SEX || '12:00,17:00,22:00'), sab = list(c.HORARIOS_SAB), dom = list(c.HORARIOS_DOM);
+  const bH = new Set(), bD = new Set();
+  D.bloqueios.forEach(r=>{ if (r[0] && r[1]) bH.add(r[0]+' '+String(r[1]).padStart(5,'0')); else if (r[0]) bD.add(r[0]); });
+  const now = new Date(), out = [];
+  for (let d = ini < hoje ? hoje : ini; d <= fim; d = addDays(d,1)){
+    const s = ymd(d); if (bD.has(s)) continue;
+    const w = d.getDay(); const hs = w===0 ? dom : w===6 ? sab : semana;
+    hs.forEach(h=>{ const k = s+' '+h; if (!bH.has(k) && slotDate(k) > now) out.push(k); });
+  }
+  return out;
+}
+const freeFor = m => M.all.filter(k=>!M.taken[k] || M.taken[k]===m.id);
+const common = m => { const A = M.disp[m.a], B = M.disp[m.b]; if (!A||!B) return []; return freeFor(m).filter(k=>A.has(k)&&B.has(k)); };
+const contention = (k, m) => M.matches.filter(o=>o!==m && o.status==='marcar' && M.disp[o.a]?.has(k) && M.disp[o.b]?.has(k)).length;
+const bySlot = (x,y) => (x.slot||'z').localeCompare(y.slot||'z');
+
+/* ===== Telas ===== */
+function render(){
+  if (!D) return;
+  $('#evento').textContent = D.config?.NOME_EVENTO || '3º Dia de Jogos';
+  $('#demo').hidden = !DEMO;
+  $('#tabAdmin').hidden = tab!=='admin';
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
+  $('#app').innerHTML = tab==='agenda' ? vAgenda() : tab==='tabela' ? vTabela() : tab==='admin' ? vAdmin() : vMe();
+  $('#savebar')?.remove();
+  if (tab==='me' && me && draft && !sameSet(draft, M.disp[me]||new Set())) {
+    const n = [...draft].filter(k=>M.all.includes(k)).length;
+    const el = document.createElement('div'); el.className='savebar'; el.id='savebar';
+    el.innerHTML = `<div class="wrap"><button class="btn ghost" data-act="undo">Desfazer</button><button class="btn" data-act="save" ${busy?'disabled':''}>${busy?'Salvando…':`Salvar ${n} horário${n===1?'':'s'}`}</button></div>`;
+    document.body.appendChild(el);
+  }
+}
+
+function vPick(){
+  const f = filtro.toLowerCase(), by = {};
+  M.players.filter(p=>!f || p.nome.toLowerCase().includes(f)).forEach(p=>(by[p.camp] ??= []).push(p));
+  return `<h2>Quem é você?</h2><p class="lead">Toque no seu nome. Da próxima vez o site já lembra.</p>
+  <input class="search" id="filtro" placeholder="Buscar nome" value="${esc(filtro)}" autocomplete="off">
+  ${Object.keys(by).map(c=>`<p class="sec">${esc(c)}</p><div class="pick">${by[c].sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<button data-act="iam" data-n="${esc(p.nome)}">${esc(p.nome)}</button>`).join('')}</div>`).join('') || '<p>Nenhum nome encontrado.</p>'}`;
+}
+
+function vMe(){
+  const p = M.players.find(x=>x.nome===me);
+  if (!p) return vPick();
+  const mine = M.matches.filter(m=>m.a===me || m.b===me);
+  const oppN = m => m.a===me ? m.b : m.a;
+  const opp = m => oppN(m) || (m.a===me ? m.lb : m.la);
+  const order = {marcado:0, marcar:1, espera:2, fim:3};
+  mine.sort((x,y)=>order[x.status]-order[y.status] || bySlot(x,y));
+  const book = mine.filter(m=>m.status==='marcar');
+  const saved = M.disp[me] || new Set();
+  if (!draft) draft = new Set(saved);
+
+  const line = m => {
+    if (m.status==='marcado') return `<small>${esc(m.fase)} · ${esc(m.camp)}</small>`;
+    if (m.status==='fim') { const s = m.a===me ? `${m.ga} × ${m.gb}` : `${m.gb} × ${m.ga}`; return `<small class="${m.winner===me?'ok':''}">${m.winner===me?'Vitória':'Derrota'} ${s} · ${esc(m.fase)}</small>`; }
+    if (m.status==='espera') return `<small>${esc(m.fase)} · depende de outros jogos</small>`;
+    const od = M.disp[oppN(m)];
+    if (!od?.size) return `<small>${esc(oppN(m).split(' ')[0])} ainda não marcou horários</small>`;
+    const c = freeFor(m).filter(k=>draft.has(k) && od.has(k)).length;
+    return c ? `<small class="ok">${c} horário${c===1?'':'s'} em comum</small>` : `<small class="acc">Nenhum horário em comum ainda</small>`;
+  };
+  const when = m => {
+    if (m.status==='marcado') { const [d,h] = m.slot.split(' '); return `<div class="when">${esc(dayShort(d))}<b>${esc(h)}</b></div>`; }
+    if (m.status==='marcar') return `<div class="when todo">Falta marcar</div>`;
+    return `<div class="when">${m.status==='fim'?'Jogado':'Aguardando'}</div>`;
+  };
+
+  let out = `<div class="who"><span>Olá, <b>${esc(me)}</b></span><button class="link" data-act="logout">Não sou eu</button></div>
+  <h2>Seus jogos</h2>
+  ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}`;
+
+  if (book.length) {
+    const sent = saved.size>0 && sameSet(draft, saved);
+    const days = {}; M.free.forEach(k=>{ const d=k.slice(0,10); (days[d] ??= []).push(k); });
+    const dk = Object.keys(days), lim = ymd(addDays(new Date(), showDays));
+    const vis = dk.filter(d=>d < lim);
+    out += `<h2>Quando você pode jogar?</h2>
+    ${sent ? `<p class="ok-line">✓ Horários enviados. O organizador confirma e o jogo aparece aqui em cima.</p>` : `<p class="lead">Toque em todos os horários que dão certo pra você. Quanto mais, melhor.</p>`}
+    <div class="days">${vis.map(d=>`<div class="day"><div class="d">${esc(dayName(d))}<small>${esc(ddmm(d))}</small></div><div class="slots">${days[d].map(k=>{
+      const on = draft.has(k);
+      return `<button class="slot${on?' on':''}" data-act="slot" data-k="${k}" aria-pressed="${on}">${k.slice(11)}</button>`;
+    }).join('')}</div></div>`).join('') || '<p>Não há horários livres no período.</p>'}</div>
+    ${vis.length < dk.length ? `<button class="btn ghost more" data-act="more">Ver mais dias</button>` : ''}`;
+  }
+  return out;
+}
+
+function vAgenda(){
+  const ms = M.matches.filter(m=>m.status==='marcado').sort(bySlot);
+  if (!ms.length) return `<h2>Agenda</h2><p class="lead">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
+  const by = {}; ms.forEach(m=>(by[m.data] ??= []).push(m));
+  return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div></div>`).join('')}`).join('');
+}
+
+function vTabela(){
+  if (!campSel || !M.camps.includes(campSel)) campSel = M.players.find(p=>p.nome===me)?.camp || M.camps[0];
+  if (!campSel) return '<p>Nenhum campeonato cadastrado.</p>';
+  const G = M.tables[campSel];
+  return `<div class="chips">${M.camps.map(c=>`<button data-act="camp" data-c="${esc(c)}" class="${c===campSel?'on':''}">${esc(c)}</button>`).join('')}</div>
+  <h2>Grupos</h2>
+  <div class="groups">${Object.values(G).map(g=>`<div class="card"><h3>Grupo ${esc(g.g)}</h3>
+    <table><thead><tr><th>Jogador</th><th>V</th><th>Games</th></tr></thead><tbody>
+    ${g.rows.map(r=>`<tr class="${g.first===r.nome?'first':''}"><td>${esc(r.nome)}</td><td>${r.v}</td><td>${r.gp}–${r.gc}</td></tr>`).join('')}
+    </tbody></table></div>`).join('')}</div>
+  <p class="note">Ordem: vitórias, depois games vencidos, depois saldo de games. ✓ = classificado.</p>
+  ${vBracket(campSel)}`;
+}
+
+function vBracket(c){
+  const ko = Object.values(M.kos[c] || {});
+  if (!ko.length) return '';
+  const rounds = [];
+  ko.forEach(m=>{ const k = m.code.replace(/\d+$/,''); let r = rounds.find(x=>x.k===k); if (!r) rounds.push(r = {k, ms:[]}); r.ms.push(m); });
+  const title = k => ({QF:'Quartas', SF:'Semi', F:'Final'})[k] || k;
+  const side = (n, l, sc, w) => `<div class="s ${n ? (w && w===n ? 'w' : '') : 'tbd'}"><span>${esc(n || l)}</span>${sc!=null && w ? `<b>${sc}</b>` : ''}</div>`;
+  const box = m => `<div class="cell"><div class="bm">${side(m.a, m.la, m.ga, m.winner)}${side(m.b, m.lb, m.gb, m.winner)}${!m.done && m.slot ? `<div class="t">${esc(fmtSlot(m.slot))}</div>` : ''}</div></div>`;
+  return `<h2>Mata-mata</h2><p class="lead">Arraste pro lado para ver até a final.</p>
+  <div class="bracket">${rounds.map((r,i)=>{
+    const pairs = []; const last = i===rounds.length-1;
+    for (let j=0; j<r.ms.length; j+= last ? 1 : 2) pairs.push(r.ms.slice(j, j + (last ? 1 : 2)));
+    return `<div class="round"><h4>${esc(title(r.k))}</h4><div class="rbody">${pairs.map(p=>`<div class="pair">${p.map(box).join('')}</div>`).join('')}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function vAdmin(){
+  if (!adminPass) return `<h2>Área do organizador</h2><p class="lead">Digite a senha (fica na aba Config da planilha).</p>
+    <form id="login" class="card"><input class="search" type="password" id="senha" placeholder="Senha" autocomplete="current-password"><button class="btn" ${busy?'disabled':''}>Entrar</button></form>`;
+  const toBook = M.matches.filter(m=>m.status==='marcar');
+  const sorted = m => common(m).sort((x,y)=>contention(x,m)-contention(y,m) || x.localeCompare(y));
+  const ready = toBook.filter(m=>common(m).length).sort((a,b)=>common(a).length-common(b).length);
+  const stuck = toBook.filter(m=>!common(m).length);
+  const booked = M.matches.filter(m=>m.status==='marcado').sort(bySlot);
+  const fin = M.matches.filter(m=>m.status==='fim').sort(bySlot);
+  const faltam = [...new Set(toBook.flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
+  const avail = n => M.disp[n]?.size ? `${esc(n.split(' ')[0])}: ${[...M.disp[n]].filter(k=>M.all.includes(k)).length} horários` : `${esc(n.split(' ')[0])}: não marcou`;
+
+  const bookCard = (m, opts) => {
+    const sel = adminSel[m.id] || opts[0] || '';
+    const top = opts.slice(0,4);
+    return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
+    <p class="av">${avail(m.a)} · ${avail(m.b)}</p>
+    ${top.length ? `<div class="row">${top.map((k,i)=>`<button class="sug${k===sel?' on':''}" data-act="sel" data-id="${esc(m.id)}" data-k="${k}"><small>${i===0?'Sugerido':'Os dois podem'}</small>${esc(fmtSlot(k))}</button>`).join('')}</div>` : ''}
+    <div class="row"><select data-act="selx" data-id="${esc(m.id)}" aria-label="Outro horário"><option value="">${top.length?'Outro horário…':'Escolher horário…'}</option>${freeFor(m).map(k=>`<option value="${k}" ${k===sel && !top.includes(k)?'selected':''}>${esc(fmtSlot(k))}</option>`).join('')}</select>
+    <button class="btn" data-act="book" data-id="${esc(m.id)}" ${!sel||busy?'disabled':''}>Confirmar</button></div></div>`;
+  };
+  const scoreCard = m => {
+    const u = m.code==='F' ? 'sets' : 'games';
+    return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)} · ${esc(fmtSlot(m.slot))}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
+    <div class="sgrid"><label for="ga-${esc(m.id)}">${esc(m.a)}</label><input inputmode="numeric" id="ga-${esc(m.id)}" value="${m.ga??''}">
+    <label for="gb-${esc(m.id)}">${esc(m.b)}</label><input inputmode="numeric" id="gb-${esc(m.id)}" value="${m.gb??''}"></div>
+    <div class="row"><button class="btn" data-act="score" data-id="${esc(m.id)}" ${busy?'disabled':''}>Salvar placar (${u})</button>
+    ${m.status==='marcado' ? `<button class="btn ghost" data-act="unbook" data-id="${esc(m.id)}">${adminSel['un'+m.id]?'Confirmar desmarcar':'Desmarcar'}</button>` : ''}</div></div>`;
+  };
+
+  return `<div class="adm">
+  <h2>Confirmar horários</h2><p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
+  ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem pro grupo</button></div>` : ''}
+  ${ready.map(m=>bookCard(m, sorted(m))).join('')}
+  ${stuck.length ? `<details><summary>Sem horário em comum (${stuck.length})</summary>${stuck.map(m=>bookCard(m, [])).join('')}</details>` : ''}
+  <h2>Lançar placar</h2>
+  ${booked.map(scoreCard).join('') || '<p class="lead">Nenhum jogo marcado.</p>'}
+  ${fin.length ? `<details><summary>Já jogados (${fin.length})</summary>${fin.map(scoreCard).join('')}</details>` : ''}
+  <p><button class="link" data-act="adminOut">Sair da área do organizador</button></p></div>`;
+}
+
+/* ===== Eventos ===== */
+document.addEventListener('click', async e=>{
+  const t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
+  if (t.dataset.tab) { tab = t.dataset.tab; if (tab!=='admin' && location.hash==='#admin') history.replaceState(null,'',location.pathname); render(); scrollTo(0,0); return; }
+  const a = t.dataset.act, id = t.dataset.id;
+  if (a==='iam') { me = t.dataset.n; ls.set('fast_nome', me); draft = null; filtro=''; render(); scrollTo(0,0); }
+  else if (a==='logout') { me = null; ls.set('fast_nome', null); draft = null; render(); }
+  else if (a==='slot') { const k = t.dataset.k; draft.has(k) ? draft.delete(k) : draft.add(k); render(); }
+  else if (a==='more') { showDays += 7; render(); }
+  else if (a==='undo') { draft = new Set(M.disp[me]||[]); render(); }
+  else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Horários salvos!'); if (ok) { draft = null; render(); } }
+  else if (a==='camp') { campSel = t.dataset.c; render(); }
+  else if (a==='sel') { adminSel[id] = t.dataset.k; render(); }
+  else if (a==='book') { const m = M.matches.find(x=>x.id===id), k = adminSel[id] || (common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y))[0]); if (!k) return;
+    const [data,hora] = k.split(' '); if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data, hora}, 'Jogo marcado: '+fmtSlot(k))) delete adminSel[id]; }
+  else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou pra fila.'); }
+  else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
+    if (!/^\d+$/.test(ga) || !/^\d+$/.test(gb)) return toast('Preencha os dois placares.', true);
+    if (ga===gb) return toast('Empate não vale: registre com o game extra.', true);
+    await send({acao:'placar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, ga:+ga, gb:+gb}, 'Placar salvo!'); }
+  else if (a==='copy') { const n = [...new Set(M.matches.filter(m=>m.status==='marcar').flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
+    const txt = `Pessoal, faltam marcar os horários: ${n.join(', ')}. É rapidinho, entra aqui: ${location.href.split('#')[0]}`;
+    try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu pra copiar automaticamente.', true); } }
+  else if (a==='adminOut') { adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
+});
+document.addEventListener('change', e=>{ const t = e.target; if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
+document.addEventListener('input', e=>{ if (e.target.id==='filtro') { filtro = e.target.value; const pos = e.target.selectionStart; render(); const f = $('#filtro'); f.focus(); f.setSelectionRange(pos,pos); } });
+document.addEventListener('submit', async e=>{
+  if (e.target.id!=='login') return; e.preventDefault();
+  const s = $('#senha').value; if (!s) return;
+  busy = true;
+  try { D = await api({acao:'ping', senha:s}); M = build(); adminPass = s; ls.set('fast_admin', s); }
+  catch(err){ toast(err.message, true); }
+  busy = false; render();
+});
+addEventListener('hashchange', ()=>{ if (location.hash==='#admin') { tab='admin'; render(); } });
+$('#resetDemo').addEventListener('click', ()=>{ ls.set('fast_demo', null); ls.set('fast_nome', null); ls.set('fast_admin', null); location.hash=''; location.reload(); });
+
+async function load(){
+  const timer = setTimeout(()=>{ if (!D) $('#app').innerHTML = '<p>Está demorando mais que o normal… <button class="link" onclick="location.reload()">Tentar de novo</button></p>'; }, 10000);
+  try { D = await api(); M = build(); render(); }
+  catch(e){ $('#app').innerHTML = `<div class="card"><b>Não consegui carregar os dados.</b><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; }
+  finally { clearTimeout(timer); }
+}
+// Atualiza sozinho a cada 2 min (sem atrapalhar quem está marcando)
+setInterval(async ()=>{ if (busy || document.hidden || (draft && !sameSet(draft, M?.disp?.[me]||new Set()))) return; try { D = await api(); M = build(); render(); } catch(e){} }, 120000);
+
+/* ===== Modo demonstração (sem planilha) ===== */
+function demoSeed(){
+  const hoje = pdate(ymd(new Date()));
+  const cfg = { NOME_EVENTO:'3º Dia de Jogos', INICIO: ymd(hoje), FIM: ymd(addDays(hoje, 27)), HORARIOS_SEG_SEX:'12:00, 17:00, 22:00', HORARIOS_SAB:'16:00, 17:00, 18:00, 19:00, 20:00', HORARIOS_DOM:'10:00, 11:00, 12:00, 13:00, 14:00, 15:00, 16:00, 17:00' };
+  const G = { A:['Bruno Lima','Caio Rocha','Diego Alves'], B:['Eduardo Reis','Felipe Costa','Gustavo Melo'], C:['Henrique Dias','Igor Santos','João Pedro'], D:['Lucas Prado','Marcelo Faria','Nícolas Torres'], E:['Otávio Ramos','Paulo Vieira','Rafael Souza'] };
+  const F = { A:['Ana Clara','Beatriz Nunes','Carla Mendes'], B:['Daniela Pires','Elisa Moura','Fernanda Luz'] };
+  const jogadores = [];
+  Object.entries(G).forEach(([g,ns])=>ns.forEach(n=>jogadores.push([n,'Intermediário',g])));
+  Object.entries(F).forEach(([g,ns])=>ns.forEach(n=>jogadores.push([n,'Feminino',g])));
+  const c='Intermediário';
+  const chave = [[c,'QF1','1E','M3'],[c,'QF2','1D','M2'],[c,'QF3','M1','1A'],[c,'QF4','1B','1C'],[c,'SF1','V:QF1','V:QF2'],[c,'SF2','V:QF3','V:QF4'],[c,'F','V:SF1','V:SF2'],['Feminino','F','1A','1B']];
+  D = { config:cfg, jogadores, chave, jogos:[], disp:[], bloqueios:[] };
+  const S = allSlots();
+  const id = (camp,g,a,b) => `${camp}|${g}|${[a,b].sort((x,y)=>x.localeCompare(y)).join(' x ')}`;
+  const res = (camp,g,a,b,ga,gb) => { const [x,y] = [a,b].sort((p,q)=>p.localeCompare(q)); const sw = x!==a; D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,'','',sw?gb:ga,sw?ga:gb,'','']); };
+  res(c,'A','Bruno Lima','Caio Rocha',6,3); res(c,'A','Bruno Lima','Diego Alves',5,4); res(c,'A','Caio Rocha','Diego Alves',6,2);
+  res(c,'B','Eduardo Reis','Felipe Costa',4,6);
+  const book = (camp,g,a,b,k) => { const [x,y] = [a,b].sort((p,q)=>p.localeCompare(q)); D.jogos.push([id(camp,g,a,b),camp,'Grupo '+g,x,y,k.slice(0,10),k.slice(11),'','','','']); };
+  book(c,'B','Eduardo Reis','Gustavo Melo',S[1]); book(c,'C','Henrique Dias','Igor Santos',S[2]); book('Feminino','A','Ana Clara','Beatriz Nunes',S[4]);
+  const pickS = idx => idx.map(i=>S[i]).filter(Boolean).join(', ');
+  D.disp = [['Henrique Dias',pickS([3,6,9,12])],['João Pedro',pickS([6,9,15])],['Lucas Prado',pickS([5,8,11,14])],['Marcelo Faria',pickS([8,11,20])],['Nícolas Torres',pickS([3,5])],['Otávio Ramos',pickS([7,10])],['Daniela Pires',pickS([5,7,13])],['Elisa Moura',pickS([5,13])]];
+  return D;
+}
+function demoApi(req){
+  let d; try { d = JSON.parse(ls.get('fast_demo')||'null'); } catch(e){}
+  if (!d || d.config?.FIM < ymd(new Date())) { d = demoSeed(); }
+  D = d;
+  const up = (id, cols) => { let r = D.jogos.find(x=>x[0]===id); if (!r) { r=[id,'','','','','','','','','','']; D.jogos.push(r); } Object.entries(cols).forEach(([c,v])=>r[c-1]=v); r[10]=new Date().toISOString(); };
+  if (req) {
+    if (req.acao==='disponibilidade') { const r = D.disp.find(x=>x[0]===req.nome); const v = req.horarios.sort().join(', '); r ? r[1]=v : D.disp.push([req.nome, v, '']); }
+    else {
+      if (req.senha!=='admin') throw new Error('Senha do organizador incorreta.');
+      if (req.acao==='marcar') { if (D.jogos.some(r=>r[0]!==req.id && r[5]===req.data && r[6]===req.hora)) throw new Error('Esse horário acabou de ser ocupado.'); up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,6:req.data,7:req.hora}); }
+      else if (req.acao==='desmarcar') up(req.id,{6:'',7:''});
+      else if (req.acao==='placar') up(req.id,{2:req.camp,3:req.fase,4:req.a,5:req.b,8:req.ga,9:req.gb});
+    }
+  }
+  ls.set('fast_demo', JSON.stringify(D));
+  return Promise.resolve(JSON.parse(JSON.stringify(D)));
+}
+
+load();
+}
+</script>
+</body>
+</html>
