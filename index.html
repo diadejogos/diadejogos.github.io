@@ -310,6 +310,7 @@ function build(){
 }
 function faseNome(code){
   let x;
+  if ((x = /^OF(\d+)$/.exec(code))) return 'Oitavas '+x[1];
   if ((x = /^QF(\d+)$/.exec(code))) return 'Quartas '+x[1];
   if ((x = /^SF(\d+)$/.exec(code))) return 'Semi '+x[1];
   if (code==='F') return 'Final';
@@ -433,7 +434,7 @@ function vBracket(c){
   if (!ko.length) return '';
   const rounds = [];
   ko.forEach(m=>{ const k = m.code.replace(/\d+$/,''); let r = rounds.find(x=>x.k===k); if (!r) rounds.push(r = {k, ms:[]}); r.ms.push(m); });
-  const title = k => ({QF:'Quartas', SF:'Semi', F:'Final'})[k] || k;
+  const title = k => ({OF:'Oitavas', QF:'Quartas', SF:'Semi', F:'Final'})[k] || k;
   const side = (n, l, sc, w) => `<div class="s ${n ? (w && w===n ? 'w' : '') : 'tbd'}"><span>${esc(n || l)}</span>${sc!=null && w ? `<b>${sc}</b>` : ''}</div>`;
   const box = m => `<div class="cell"><div class="bm">${side(m.a, m.la, m.ga, m.winner)}${side(m.b, m.lb, m.gb, m.winner)}${!m.done && m.slot ? `<div class="t">${esc(fmtSlot(m.slot))}</div>` : ''}</div></div>`;
   return `<h2>Mata-mata</h2><p class="lead">Arraste pro lado para ver até a final.</p>
@@ -501,7 +502,13 @@ function edFor(kind){
     const g = {}; M.players.filter(p=>p.camp===edCamp).forEach(p=>(g[p.grupo] ??= []).push({nome:p.nome, orig:p.nome}));
     return {kind, camp:edCamp, grupos:g, dirty:false};
   }
-  if (kind==='ch') return {kind, camp:edCamp, linhas:D.chave.filter(r=>r[0]===edCamp).map(r=>[r[1],r[2],r[3]]), dirty:false};
+  if (kind==='ch') {
+    const est = estrutura(edCamp), salvo = D.chave.filter(r=>r[0]===edCamp).map(r=>[String(r[1]).toUpperCase(),r[2],r[3]]);
+    // mantém quem o organizador já escolheu na 1ª rodada, se a estrutura bate
+    const linhas = est.linhas.map(l=>{ const s = salvo.find(x=>x[0]===l[0]); return est.primeira.includes(l[0]) && s ? [l[0], s[1]||'', s[2]||''] : l.slice(); });
+    const igual = salvo.length===linhas.length && salvo.every((x,i)=>x[0]===linhas[i][0] && x[1]===linhas[i][1] && x[2]===linhas[i][2]);
+    return {kind, camp:edCamp, linhas, est, dirty:false, novo: !igual && est.primeira.length>0};
+  }
   const c = D.config || {};
   return {kind:'q', dirty:false, v:{NOME_EVENTO:c.NOME_EVENTO||'', INICIO:c.INICIO||'', FIM:c.FIM||''},
     horas:{HORARIOS_SEG_SEX:new Set(list(c.HORARIOS_SEG_SEX)), HORARIOS_SAB:new Set(list(c.HORARIOS_SAB)), HORARIOS_DOM:new Set(list(c.HORARIOS_DOM))},
@@ -516,7 +523,7 @@ function guardLeave(){ // true = pode sair
   if (!ed?.dirty || discardArmed) { discardArmed = false; ed = null; return true; }
   discardArmed = true; toast('Você tem alterações não salvas. Toque de novo pra descartar.', true); return false;
 }
-const saveBtn = (label) => `<div class="edsave"><button class="btn" id="edSave" data-act="edsave" data-label="${esc(label)}" ${!ed.dirty||busy?'disabled':''}>${busy?'Salvando…':ed.dirty?esc(label):'Tudo salvo'}</button>${ed.dirty?'<button class="btn ghost" data-act="eddiscard">Descartar</button>':''}</div>`;
+const saveBtn = (label) => `<div class="edsave"><button class="btn" id="edSave" data-act="edsave" data-label="${esc(label)}" ${!(ed.dirty||ed.novo)||busy?'disabled':''}>${busy?'Salvando…':(ed.dirty||ed.novo)?esc(label):'Tudo salvo'}</button>${ed.dirty?'<button class="btn ghost" data-act="eddiscard">Descartar</button>':''}</div>`;
 const campChips = () => `<div class="chips">${M.camps.map(c=>`<button data-act="edcamp" data-c="${esc(c)}" class="${c===edCamp?'on':''}">${esc(c)}</button>`).join('')}</div>`;
 
 function vAdmJogadores(){
@@ -537,27 +544,47 @@ function vAdmJogadores(){
   ${saveBtn('Salvar jogadores')}`;
 }
 
-function chaveOpts(i){
-  const gk = Object.keys(M.tables[edCamp]||{}).sort();
-  const o = [];
-  gk.forEach(g=>{ o.push(['1'+g, `1º do grupo ${g}`]); o.push(['2'+g, `2º do grupo ${g}`]); });
-  for (let k=1; k<=gk.length; k++) o.push(['M'+k, `${k}º melhor 2º`]);
-  ed.linhas.slice(0,i).forEach(l=>{ if (l[0]) o.push(['V:'+l[0], `Vencedor ${faseNome(l[0])}`]); });
-  M.players.filter(p=>p.camp===edCamp).sort((a,b)=>a.nome.localeCompare(b.nome)).forEach(p=>o.push([p.nome, p.nome]));
-  return o;
+/* Estrutura automática: menor potência de 2 que caiba os 1ºs; o resto da chave vem dos melhores 2ºs.
+   Com 2 grupos, vira semi com os dois 2ºs. O organizador só escolhe quem pega quem na 1ª rodada. */
+function estrutura(c){
+  const gk = Object.keys(M.tables[c]||{}).filter(g=>M.tables[c][g].rows.length>=2).sort();
+  const G = gk.length;
+  if (G < 2) return {G, size:0, linhas:[], primeira:[], vagas:[]};
+  let size = 2; while (size < G) size *= 2; if (size === 2) size = 4;
+  const extra = size - G;
+  const vagas = gk.map(g=>['1'+g, `1º do grupo ${g}`]);
+  if (extra === G) gk.forEach(g=>vagas.push(['2'+g, `2º do grupo ${g}`]));
+  else for (let k=1; k<=extra; k++) vagas.push(['M'+k, `${k}º melhor 2º`]);
+  const pre = {16:'OF', 8:'QF', 4:'SF', 2:'F'};
+  const linhas = []; let n = size, prev = null;
+  while (n >= 2) {
+    const p = pre[n], qt = n/2, cur = [];
+    for (let k=1; k<=qt; k++) {
+      const code = p==='F' ? 'F' : p+k; cur.push(code);
+      linhas.push(prev ? [code, 'V:'+prev[2*k-2], 'V:'+prev[2*k-1]] : [code, '', '']);
+    }
+    prev = cur; n /= 2;
+  }
+  return {G, size, linhas, primeira: linhas.filter(l=>!l[1].startsWith('V:') && !l[2].startsWith('V:')).map(l=>l[0]), vagas};
 }
 function vAdmChaves(){
   ensureEd('ch');
-  if (!edCamp) return '<p class="lead">Crie um torneio primeiro, na aba Jogadores.</p>';
-  const sel = (i, j) => { const v = ed.linhas[i][j], os = chaveOpts(i); const has = !v || os.some(o=>o[0]===v);
-    return `<select data-ed="lado" data-i="${i}" data-j="${j}" aria-label="Lado ${j===1?'A':'B'}"><option value="">— escolher —</option>${os.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?'selected':''}>${esc(o[1])}</option>`).join('')}${has?'':`<option selected value="${esc(v)}">${esc(v)}</option>`}</select>`; };
+  if (!edCamp) return '';
+  const est = ed.est;
+  if (!est.size) return `${campChips()}<p class="lead">Monte pelo menos 2 grupos na aba Jogadores. A chave aparece aqui sozinha.</p>`;
+  const usados = new Set(ed.linhas.flatMap(l=>[l[1],l[2]]).filter(Boolean));
+  const nome = {}; est.vagas.forEach(v=>nome[v[0]]=v[1]);
+  const sel = (i, j) => { const v = ed.linhas[i][j];
+    return `<select data-ed="lado" data-i="${i}" data-j="${j}" aria-label="Lado ${j===1?'A':'B'}"><option value="">— escolher —</option>${est.vagas.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?'selected':''} ${o[0]!==v && usados.has(o[0])?'disabled':''}>${esc(o[1])}</option>`).join('')}${v && !nome[v] ? `<option selected value="${esc(v)}">${esc(v)}</option>` : ''}</select>`; };
+  const prim = ed.linhas.map((l,i)=>[l,i]).filter(([l])=>est.primeira.includes(l[0]));
+  const faltam = est.vagas.filter(v=>!usados.has(v[0])).length;
+  const resto = ed.linhas.filter(l=>!est.primeira.includes(l[0]));
+  const extra = est.size - est.G;
   return `${campChips()}
-  <p class="lead">Cada jogo do mata-mata: quem entra de cada lado. Use um modelo pra começar e ajuste.</p>
-  <div class="row" style="margin:0 0 12px"><button class="btn ghost" data-act="tpl" data-t="f">Só final</button><button class="btn ghost" data-act="tpl" data-t="s">Semi + final</button><button class="btn ghost" data-act="tpl" data-t="q">Quartas + semi + final</button></div>
-  ${ed.linhas.map((l,i)=>`<div class="card chrow"><div class="ghead"><h3>${esc(faseNome(l[0]||'?'))}</h3><button class="x" data-act="crm" data-i="${i}" aria-label="Remover jogo">×</button></div>
-    <div class="vsrow">${sel(i,1)}<span>×</span>${sel(i,2)}</div></div>`).join('') || '<p class="lead">Nenhum jogo de mata-mata.</p>'}
-  <div class="row"><button class="btn ghost" data-act="cadd">+ Jogo</button></div>
-  <p class="note">Ordem importa: os vencedores de Quartas 1 e 2 se enfrentam na Semi 1, os de Quartas 3 e 4 na Semi 2.</p>
+  <p class="lead">${est.G} grupos → chave de ${est.size}: ${est.G===est.size ? 'os 1º colocados de cada grupo' : extra===est.G ? 'os 1º e 2º de cada grupo' : `os ${est.G} primeiros + ${extra} melhor${extra===1?'':'es'} 2º colocado${extra===1?'':'s'}`}. Escolha quem enfrenta quem ${({OF:'nas oitavas',QF:'nas quartas',SF:'na semi',F:'na final'})[prim[0][0][0].replace(/\d+$/,'')]}.</p>
+  ${prim.map(([l,i])=>`<div class="card chrow"><h3>${esc(faseNome(l[0]))}</h3><div class="vsrow">${sel(i,1)}<span>×</span>${sel(i,2)}</div></div>`).join('')}
+  ${faltam ? `<p class="note">Falta encaixar: ${est.vagas.filter(v=>!usados.has(v[0])).map(v=>esc(v[1])).join(', ')}.</p>` : ''}
+  ${resto.length ? `<p class="note">Depois é automático: ${resto.map(l=>`${esc(faseNome(l[0]))} = vencedores de ${esc(faseNome(l[1].slice(2)))} e ${esc(faseNome(l[2].slice(2)))}`).join('; ')}.</p>` : ''}
   ${saveBtn('Salvar chave')}`;
 }
 
@@ -582,7 +609,7 @@ function vAdmQuadra(){
 }
 
 async function edSave(){
-  if (!ed?.dirty) return;
+  if (!ed?.dirty && !ed?.novo) return;
   if (ed.kind==='jog') {
     const lista = [], ren = [];
     Object.keys(ed.grupos).forEach(g=>ed.grupos[g].forEach(p=>{ const n = p.nome.trim(); if (!n) return; lista.push([n,g]); if (p.orig && p.orig!==n) ren.push([p.orig,n]); }));
@@ -645,7 +672,7 @@ function admInput(t){
 function admChange(t){
   const k = t.dataset.ed; if (!k || !ed) return false;
   if (k==='grupo') { const g = t.dataset.g, i = +t.dataset.i, p = ed.grupos[g].splice(i,1)[0]; ed.grupos[t.value].push(p); markDirty(); render(); return true; }
-  if (k==='lado') { ed.linhas[+t.dataset.i][+t.dataset.j] = t.value; markDirty(); return true; }
+  if (k==='lado') { ed.linhas[+t.dataset.i][+t.dataset.j] = t.value; markDirty(); render(); return true; }
   if (k==='v') { ed.v[t.dataset.k] = t.value; markDirty(); return true; }
   return false;
 }
