@@ -263,6 +263,8 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .wk{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}.wk b{display:block;font-size:15px}.wk small{color:var(--mute);font-size:13px}
 .plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
 .btn.wa{background:transparent;border:1px solid var(--line);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}.wai{width:18px;height:18px;flex:none;color:#1a9e4f}
+.mc:has(.waic){grid-template-columns:70px minmax(0,1fr) 44px}
+.waic{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;flex:none;margin-left:auto}
 .btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
 .scr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.scr h2{margin:0}.tor{margin:2px 0 0;color:var(--mute);font-size:14px}
@@ -331,6 +333,7 @@ const msgJogos = (ms, titulo) => {
   const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
   return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
 };
+const msgJogo = m => `🎾 *Jogo marcado · ${m.camp}*\n${DIAS[pdate(m.data).getDay()]} ${ddmm(m.data)} · ${m.hora}\n${m.a} × ${m.b} (${m.fase})\n\nVeja tudo em ${location.origin + location.pathname}`;
 const WA = '<svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 9.2c.3 2.3 2.4 4.6 5 5.4l1.3-1.1 1.6.8c-.2.9-1 1.6-1.9 1.6-3.6-.3-6.6-3.3-6.9-6.9 0-.9.7-1.7 1.6-1.9l.8 1.6z" fill="currentColor"/></svg>';
 /* Abre o WhatsApp com a mensagem pronta (a pessoa escolhe o grupo ou contato) */
 function enviarWhats(txt){
@@ -634,12 +637,15 @@ function vAgenda(){
   const meu = M.players.find(p=>p.nome===me)?.camp;
   if (agCamp===null) agCamp = meu || 'todos';
   const chips = `<div class="chips"><button data-act="agcamp" data-c="todos" class="${agCamp==='todos'?'on':''}">Todos</button>${M.camps.map(c=>`<button data-act="agcamp" data-c="${esc(c)}" class="${c===agCamp?'on':''}">${esc(c)}</button>`).join('')}</div>`;
-  return chips + vAgendaLista(M.matches.filter(m=>m.status==='marcado' && (agCamp==='todos' || m.camp===agCamp)).sort(bySlot));
+  const lista = M.matches.filter(m=>m.status==='marcado' && (agCamp==='todos' || m.camp===agCamp)).sort(bySlot);
+  const semana = lista.filter(m=>m.data < ymd(addDays(new Date(),7)));
+  const envio = adminPass && semana.length ? `<div class="wk"><span><b>Agenda da semana${agCamp==='todos'?'':' · '+esc(agCamp)}</b><small>${semana.length} jogo${semana.length===1?'':'s'} nos próximos 7 dias</small></span><button class="btn wa sm" data-act="msgsemana">${WA}Enviar</button></div>` : '';
+  return chips + envio + vAgendaLista(lista);
 }
 function vAgendaLista(ms){
   if (!ms.length) return `<h2>Agenda</h2><div class="empty"><svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="52" x2="210" y2="52" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><g class="roll"><g class="sp"><circle cx="30" cy="40" r="12" fill="#d7e83a"/><path d="M20 33c5 3 5 11 0 14M40 33c-5 3-5 11 0 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g></svg></div><p class="lead" style="text-align:center">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
   const by = {}; ms.forEach(m=>(by[m.data] ??= []).push(m));
-  return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div></div>`).join('')}`).join('');
+  return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div>${adminPass ? `<button class="waic" data-act="wajogo" data-id="${esc(m.id)}" aria-label="Enviar este jogo no WhatsApp">${WA}</button>` : ''}</div>`).join('')}`).join('');
 }
 
 function vTabela(){
@@ -748,7 +754,7 @@ function vAdmJogos(part){
   const plan = plano(ready);
   const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
   const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
-  return `${semana.length ? `<div class="wk"><span><b>Agenda dos próximos 7 dias</b><small>${semana.length} jogo${semana.length===1?'':'s'} marcado${semana.length===1?'':'s'}</small></span><button class="btn wa sm" data-act="msgsemana">${WA}Enviar</button></div>` : ''}${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta.</p><button class="btn wa" data-act="msgnovos">${WA}Enviar no WhatsApp</button></div>` : ''}
+  return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta.</p>${recentes.map(m=>`<div class="mv"><span>${esc(fmtSlot(m.slot))} · ${esc(m.a)} × ${esc(m.b)}</span><button class="btn wa sm" data-act="wajogo" data-id="${esc(m.id)}">${WA}Enviar</button></div>`).join('')}</div>` : ''}
   ${faltam.length ? `<h2>Ainda não marcaram horários</h2>${M.camps.map(c=>{ const ns = faltam.filter(n=>M.players.find(p=>p.nome===n)?.camp===c); return ns.length ? `<div class="warnbox fl2"><b>${esc(c)} · ${ns.length}</b><ul>${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn wa sm" data-act="copy" data-c="${esc(c)}">${WA}Cobrar no WhatsApp</button></div>` : ''; }).join('')}` : ''}
   ${faltam.length ? '<h2>Prontos para confirmar</h2>' : ''}
   ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe para cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
@@ -1007,7 +1013,8 @@ document.addEventListener('click', async e=>{
     } else if (ok) sessionBooked.push(...itens.map(x=>x.id));
     render(); if (ok) celebrar(`${itens.length} jogos marcados!`, 'Agora é só copiar a mensagem e avisar o grupo.', false); }
   else if (a==='msgnovos') enviarWhats(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'));
-  else if (a==='msgsemana') enviarWhats(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'));
+  else if (a==='msgsemana') { const ms = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)) && (!agCamp || agCamp==='todos' || m.camp===agCamp)); enviarWhats(msgJogos(ms, 'agenda da semana' + (agCamp && agCamp!=='todos' ? ' · '+agCamp : ''))); }
+  else if (a==='wajogo') { const m = M.matches.find(x=>x.id===id); if (m && m.slot) enviarWhats(msgJogo(m)); }
   else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
   else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou para fila.'); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
