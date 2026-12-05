@@ -333,7 +333,7 @@ const msgJogos = (ms, titulo) => {
   const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
   return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
 };
-const msgJogo = m => `🎾 *Jogo marcado · ${m.camp}*\n${DIAS[pdate(m.data).getDay()]} ${ddmm(m.data)} · ${m.hora}\n${m.a} × ${m.b} (${m.fase})\n\nVeja tudo em ${location.origin + location.pathname}`;
+const msgJogo = m => `✅ *Jogo confirmado · ${m.camp}*\n${DIAS[pdate(m.data).getDay()]} ${ddmm(m.data)} · ${m.hora}\n${m.a} × ${m.b} (${m.fase})`;
 const WA = '<svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 9.2c.3 2.3 2.4 4.6 5 5.4l1.3-1.1 1.6.8c-.2.9-1 1.6-1.9 1.6-3.6-.3-6.6-3.3-6.9-6.9 0-.9.7-1.7 1.6-1.9l.8 1.6z" fill="currentColor"/></svg>';
 /* Abre o WhatsApp com a mensagem pronta (a pessoa escolhe o grupo ou contato) */
 function enviarWhats(txt){
