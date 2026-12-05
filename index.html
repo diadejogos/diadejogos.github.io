@@ -81,6 +81,20 @@ main.wrap{padding:24px 16px 120px}
 .cf:nth-child(3n){background:#c2410c;box-shadow:none;width:10px;height:10px}.cf:nth-child(4n){background:#f2b705;box-shadow:none;width:9px;height:9px;border-radius:2px}
 @keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes fadein{from{opacity:0}}
 @keyframes wiggle{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}@keyframes hop{to{transform:translateY(-14px)}}
+.mb{display:inline-block;width:12px;height:12px;border-radius:50%;background:#d7e83a;margin-right:8px;vertical-align:-1px;animation:mbj .45s cubic-bezier(.33,0,.66,0) infinite alternate}
+@keyframes mbj{from{transform:translateY(-5px)}to{transform:translateY(2px) scale(1.15,.85)}}
+.bounce.sm{width:64px;height:60px;flex:none}
+.btn.wait:disabled{opacity:1;background:var(--ink)}
+.today{display:flex;align-items:center;gap:12px;background:#fbfde9;border:1.5px solid #d7e83a;border-radius:16px;padding:12px 14px;margin-top:12px}
+.today b{font-size:18px}.today p{margin:0;font-weight:600}.today small{color:var(--mute);font-size:13px}
+.waiting{display:flex;align-items:center;gap:12px;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:10px 14px;margin-top:12px}
+.waiting p{margin:0;color:var(--mute)}
+.netcard{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:14px;padding:10px 6px 10px 12px;z-index:9;width:min(420px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.12);animation:rise .3s ease-out}
+.netcard p{margin:2px 0 0;font-size:14px;color:var(--mute)}.netcard>div{flex:1}
+.netsvg{width:86px;height:50px;flex:none;overflow:visible}.failcard{text-align:center}.failcard .netsvg{width:150px;height:88px;display:block;margin:0 auto 6px}
+.netsvg .ng{stroke:var(--line);stroke-width:3;stroke-linecap:round}.netsvg .nm{fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2}.netsvg .nt{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.nb{animation:nb 1.6s ease-in infinite}
+@keyframes nb{0%{transform:translate(8px,40px)}35%{transform:translate(45px,14px)}55%{transform:translate(70px,36px)}62%{transform:translate(66px,40px)}80%{transform:translate(62px,58px)}88%{transform:translate(58px,52px)}100%{transform:translate(56px,58px)}}
 /* micro-animações */
 .slot{transition:background-color .15s,color .15s,border-color .15s}
 .slot.on{animation:tap .22s ease-out}@keyframes tap{40%{transform:scale(.9)}100%{transform:scale(1)}}
@@ -354,7 +368,8 @@ async function send(req, okMsg, quiet){
     lastErr = e;
     if (quiet) return false;
     if (req.acao==='disponibilidade' && !e.net) ls.set(PK, null);
-    toast(e.net && req.acao==='disponibilidade' ? 'Não salvou: sem conexão. Vamos tentar de novo quando você abrir o site.' : e.message, true);
+    if (e.net) bolaNaRede(req.acao==='disponibilidade' ? 'Não deu para salvar seus horários. Vamos tentar de novo quando você abrir o site.' : 'Não deu para salvar. Confira a internet e tente de novo.');
+    else toast(e.message, true);
     return false;
   }
   finally { busy = false; render(); }
@@ -455,6 +470,22 @@ const common = m => { const A = M.disp[m.a], B = M.disp[m.b]; if (!A||!B) return
 const contention = (k, m) => M.matches.filter(o=>o!==m && o.status==='marcar' && M.disp[o.a]?.has(k) && M.disp[o.b]?.has(k)).length;
 const bySlot = (x,y) => (x.slot||'z').localeCompare(y.slot||'z');
 
+/* ===== Frases que vão trocando (qualquer elemento com data-frases) ===== */
+setInterval(()=>document.querySelectorAll('[data-frases]').forEach(el=>{
+  let l; try { l = JSON.parse(el.dataset.frases); } catch(e){ return; }
+  const i = ((+el.dataset.i||0)+1) % l.length; el.dataset.i = i; el.textContent = l[i];
+}), 1800);
+const BOUNCE = '<svg class="bounce sm" viewBox="0 0 120 110" aria-hidden="true"><ellipse class="bsh2" cx="60" cy="100" rx="18" ry="4"/><g class="bb"><g class="bq"><circle cx="60" cy="86" r="14" fill="#d7e83a"/><path d="M48 78c6 4 6 12 0 16M72 78c-6 4-6 12 0 16" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g></g></svg>';
+const NET = '<svg class="netsvg" viewBox="0 0 120 70" aria-hidden="true"><line x1="6" y1="64" x2="114" y2="64" class="ng"/><rect x="74" y="30" width="8" height="34" class="nm"/><line x1="72" y1="30" x2="84" y2="30" class="nt"/><g class="nb"><circle cx="0" cy="0" r="6" fill="#d7e83a"/></g></svg>';
+/* Erro: a bolinha bate na rede e cai */
+function bolaNaRede(msg){
+  document.querySelectorAll('.toast,.netcard').forEach(x=>x.remove());
+  const el = document.createElement('div'); el.className = 'netcard'; el.setAttribute('role','alert');
+  el.innerHTML = NET + '<div><b>Bola na rede!</b><p></p></div><button class="x" aria-label="Fechar">×</button>';
+  el.querySelector('p').textContent = msg; el.querySelector('button').onclick = ()=>el.remove();
+  document.body.appendChild(el); setTimeout(()=>el.remove(), 7000);
+}
+
 /* ===== Comemorações ===== */
 const TROFEU = '<svg class="trophy" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="#f2b705"/><path d="M18 12H9c0 9 4 14 11 15M46 12h9c0 9-4 14-11 15" fill="none" stroke="#f2b705" stroke-width="4"/><rect x="28" y="37" width="8" height="10" fill="#e0a800"/><rect x="20" y="47" width="24" height="7" rx="2" fill="#18181b"/><path d="M26 14l3 6" stroke="#fff6" stroke-width="3" stroke-linecap="round"/></svg>';
 function celebrar(titulo, sub, trofeu){
@@ -497,7 +528,7 @@ function render(){
   if (tab==='me' && me && draft && !sameSet(draft, M.disp[me]||new Set())) {
     const n = [...draft].filter(k=>M.all.includes(k)).length;
     const el = document.createElement('div'); el.className='savebar'; el.id='savebar';
-    el.innerHTML = `<div class="wrap"><button class="btn ghost" data-act="undo">Desfazer</button><button class="btn" data-act="save" ${busy?'disabled':''}>${busy?'Enviando…':`Salvar ${n} horário${n===1?'':'s'}`}</button></div>`;
+    el.innerHTML = `<div class="wrap"><button class="btn ghost" data-act="undo">Desfazer</button><button class="btn${busy?' wait':''}" data-act="save" ${busy?'disabled':''}>${busy?`<span class="mb" aria-hidden="true"></span><span data-frases='["Guardando seus horários…","Conferindo com a quadra…","Quase lá…"]'>Guardando seus horários…</span>`:`Salvar ${n} horário${n===1?'':'s'}`}</button></div>`;
     document.body.appendChild(el);
   }
 }
@@ -547,7 +578,24 @@ function vMe(){
   else if (G) { const r = G.rows.findIndex(x=>x.nome===me), row = G.rows[r], jog = row.j;
     pos = `<div class="pos"><span class="big">${r+1}º</span><div><b>no Grupo ${esc(p.grupo)}</b><small>${jog ? `${row.v} vitória${row.v===1?'':'s'} · ${row.gp} games` : 'Nenhum jogo ainda'}${G.first===me ? ' · classificado ✓' : ''}</small></div></div>`; }
 
+  // dia de jogo
+  const hojeS = ymd(new Date());
+  const hoje = mine.filter(m=>m.status==='marcado' && m.data===hojeS).sort(bySlot)[0];
+  let destaque = '';
+  if (hoje) destaque = `<div class="today">${BOUNCE}<div><b>Hoje tem jogo!</b><p>${esc(hoje.hora)} contra ${esc(opp(hoje))}</p><small data-frases='["Chegue 5 minutos antes para aquecer","Leve água e bolinhas","Bom jogo!"]'>Chegue 5 minutos antes para aquecer</small></div></div>`;
+  // esperando a próxima fase / os outros jogos
+  else if (!book.length && !mine.some(m=>m.status==='marcado')) {
+    const esperaKO = mine.find(m=>m.status==='espera');
+    const aguardaGrupos = G && !G.complete && mine.some(m=>m.status==='fim');
+    const classificado = Object.values(M.kos[p.camp]||{}).some(m=>m.a===me || m.b===me);
+    const frases = esperaKO ? ['Esperando seu adversário…', `${esperaKO.fase}: falta definir quem você enfrenta`, 'A chave está se formando…']
+      : aguardaGrupos ? ['Os outros jogos do grupo ainda estão rolando…', 'Seu próximo passo depende deles', 'Fique de olho na tabela']
+      : (classificado || (G && !G.complete)) ? ['Os outros grupos ainda estão jogando…', 'A chave está se formando…'] : null;
+    if (frases) destaque = `<div class="waiting">${BOUNCE}<p data-frases='${esc(JSON.stringify(frases))}'>${esc(frases[0])}</p></div>`;
+  }
+
   let out = `<div class="who"><span>Olá, <b>${esc(me)}</b></span><button class="link" data-act="logout">Não sou eu</button></div>
+  ${destaque}
   ${pos}
   <h2>Seus jogos</h2>
   ${mine.map(m=>`<div class="mc">${when(m)}<div><div class="vs">contra ${esc(opp(m))}</div>${line(m)}</div></div>`).join('') || '<p class="lead">Nenhum jogo ainda.</p>'}
@@ -980,7 +1028,7 @@ async function load(){
   if (cached) { setD(cached, false); render(); }
   const timer = setTimeout(()=>{ if (!D) { clearInterval(fraseT); const w = $('#warmTxt'); if (w) w.textContent = 'Está demorando um pouquinho…'; } }, 12000);
   try { setD(await api()); render(); }
-  catch(e){ if (!cached) { $('#app').innerHTML = `<div class="card"><b>Não consegui carregar os dados.</b><p>${esc(e.message)}</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; return; } }
+  catch(e){ if (!cached) { $('#app').innerHTML = `<div class="card failcard">${NET}<b>Bola na rede!</b><p>Não deu para carregar agora. Confira a internet e tente de novo.</p><button class="btn" onclick="location.reload()">Tentar de novo</button></div>`; return; } }
   finally { clearTimeout(timer); }
   // Reenvia horários que não chegaram a ser confirmados
   let pend = null; try { pend = JSON.parse(ls.get(PK) || 'null'); } catch(e){}
