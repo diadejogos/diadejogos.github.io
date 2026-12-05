@@ -254,6 +254,7 @@ tr.first td:first-child::after{content:" ✓";color:var(--ok)}
 .stp{display:flex;align-items:center;gap:2px}.stp .x{font-size:26px;color:var(--ink)}
 .sgrid input{width:56px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--card);font-size:18px;font-weight:700;min-height:48px}
 .sgrid label{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.warnbox.fl2{margin-bottom:10px}.warnbox ul{margin:6px 0 10px;padding-left:20px;columns:2;column-gap:16px}.warnbox li{break-inside:avoid}
 .warnbox{border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:12px 14px;background:var(--card);font-size:15px}
 details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
@@ -329,7 +330,7 @@ const msgJogos = (ms, titulo) => {
   return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
 };
 async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu para copiar automaticamente.', true); } }
-let draft = null, showDays = 7, campSel = null, filtro = '';
+let agCamp = null, draft = null, showDays = 7, campSel = null, filtro = '';
 let adminPass = ls.get('fast_admin');
 const adminSel = {};
 let busy = false;
@@ -465,6 +466,7 @@ function allSlots(){
   }
   return out;
 }
+const futuro = n => { const d = M.disp[n]; if (!d) return 0; let c = 0; M.all.forEach(k=>{ if (d.has(k)) c++; }); return c; }; // só horários de agora em diante
 const freeFor = m => M.all.filter(k=>!M.taken[k] || M.taken[k]===m.id);
 const common = m => { const A = M.disp[m.a], B = M.disp[m.b]; if (!A||!B) return []; return freeFor(m).filter(k=>A.has(k)&&B.has(k)); };
 const contention = (k, m) => M.matches.filter(o=>o!==m && o.status==='marcar' && M.disp[o.a]?.has(k) && M.disp[o.b]?.has(k)).length;
@@ -520,7 +522,7 @@ function render(){
   if (!D) return;
   $('#evento').textContent = D.config?.NOME_EVENTO || '3º Dia de Jogos';
   $('#demo').hidden = !DEMO;
-  $('#tabAdmin').hidden = tab!=='admin';
+  $('#tabAdmin').hidden = !(adminPass || tab==='admin');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#app').innerHTML = tab==='agenda' ? vAgenda() : tab==='tabela' ? vTabela() : tab==='admin' ? vAdmin() : vMe();
   $('#savebar')?.remove();
@@ -559,7 +561,7 @@ function vMe(){
     if (m.status==='espera') return `<small>${esc(m.fase)} · depende de outros jogos</small>`;
     const o1 = oppN(m).split(' ')[0], od = M.disp[oppN(m)], dirty = !sameSet(draft, saved);
     if (!saved.size && !draft.size) return `<small class="acc">Marque seus horários aqui embaixo</small>`;
-    if (!od?.size) return `<small>${esc(o1)} ainda não marcou horários</small>`;
+    if (!futuro(oppN(m))) return `<small>${esc(o1)} ainda não marcou horários</small>`;
     const c = freeFor(m).filter(k=>draft.has(k) && od.has(k)).length;
     if (!c) return `<small class="acc">Nenhum horário de vocês bate ainda. Marque mais opções</small>`;
     if (dirty) return `<small class="ok">${c} horário${c===1?'':'s'} em comum. Salve para valer</small>`;
@@ -603,7 +605,7 @@ function vMe(){
 
   // disponibilidade: uma vez por pessoa, vale para todos os jogos (atuais e futuros)
   const sent = saved.size>0 && sameSet(draft, saved);
-  const opps = book.map(oppN).filter(n=>M.disp[n]?.size);
+  const opps = book.map(oppN).filter(n=>futuro(n));
   const oppAt = k => opps.filter(n=>M.disp[n].has(k));
   const days = {}; M.free.forEach(k=>{ const d=k.slice(0,10); (days[d] ??= []).push(k); });
   const dk = Object.keys(days);
@@ -621,7 +623,12 @@ function vMe(){
 }
 
 function vAgenda(){
-  const ms = M.matches.filter(m=>m.status==='marcado').sort(bySlot);
+  const meu = M.players.find(p=>p.nome===me)?.camp;
+  if (agCamp===null) agCamp = meu || 'todos';
+  const chips = `<div class="chips"><button data-act="agcamp" data-c="todos" class="${agCamp==='todos'?'on':''}">Todos</button>${M.camps.map(c=>`<button data-act="agcamp" data-c="${esc(c)}" class="${c===agCamp?'on':''}">${esc(c)}</button>`).join('')}</div>`;
+  return chips + vAgendaLista(M.matches.filter(m=>m.status==='marcado' && (agCamp==='todos' || m.camp===agCamp)).sort(bySlot));
+}
+function vAgendaLista(ms){
   if (!ms.length) return `<h2>Agenda</h2><div class="empty"><svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="52" x2="210" y2="52" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><g class="roll"><g class="sp"><circle cx="30" cy="40" r="12" fill="#d7e83a"/><path d="M20 33c5 3 5 11 0 14M40 33c-5 3-5 11 0 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g></svg></div><p class="lead" style="text-align:center">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
   const by = {}; ms.forEach(m=>(by[m.data] ??= []).push(m));
   return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div></div>`).join('')}`).join('');
@@ -698,13 +705,13 @@ function vAdmJogos(part){
   const stuck = toBook.filter(m=>!common(m).length);
   const booked = M.matches.filter(m=>m.status==='marcado').sort(bySlot);
   const fin = M.matches.filter(m=>m.status==='fim').sort(bySlot);
-  const faltam = [...new Set(toBook.flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
-  const avail = n => M.disp[n]?.size ? `${esc(n.split(' ')[0])}: ${[...M.disp[n]].filter(k=>M.all.includes(k)).length} horários` : `${esc(n.split(' ')[0])}: não marcou`;
+  const faltam = [...new Set(toBook.flatMap(m=>[m.a,m.b]).filter(n=>!futuro(n)))].sort();
+  const avail = n => futuro(n) ? `${esc(n.split(' ')[0])}: ${futuro(n)} horários` : `${esc(n.split(' ')[0])}: não marcou`;
 
   const bookCard = (m, opts) => {
     if (!opts.length) {
       const so = quase(m), fk = adminSel['f'+m.id] || '', open = adminSel['fo'+m.id];
-      const lista = (n, ks) => !M.disp[n]?.size ? `<p class="av"><b>${esc(n)}</b> ainda não marcou nenhum horário.</p>`
+      const lista = (n, ks) => !futuro(n) ? `<p class="av"><b>${esc(n)}</b> ainda não marcou nenhum horário.</p>`
         : `<p class="av"><b>${esc(n.split(' ')[0])} pode:</b> ${ks.length ? ks.slice(0,6).map(k=>esc(fmtSlot(k))).join(', ') + (ks.length>6?` e mais ${ks.length-6}`:'') : 'nenhum horário livre no momento'}</p>`;
       const quem = k => { const a = M.disp[m.a]?.has(k), b = M.disp[m.b]?.has(k); return a ? `só ${m.a.split(' ')[0]}` : b ? `só ${m.b.split(' ')[0]}` : 'nenhum dos dois'; };
       return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
@@ -734,11 +741,12 @@ function vAdmJogos(part){
   const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
   const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
   return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta para o WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem para o grupo</button></div>` : ''}
+  ${faltam.length ? `<h2>Ainda não marcaram horários</h2>${M.camps.map(c=>{ const ns = faltam.filter(n=>M.players.find(p=>p.nome===n)?.camp===c); return ns.length ? `<div class="warnbox fl2"><b>${esc(c)} · ${ns.length}</b><ul>${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn ghost sm" data-act="copy" data-c="${esc(c)}">Copiar mensagem do ${esc(c)}</button></div>` : ''; }).join('')}` : ''}
+  ${faltam.length ? '<h2>Prontos para confirmar</h2>' : ''}
   ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe para cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
     ${planArmed ? `<div class="plan">${plan.map(x=>`<div><b>${esc(fmtSlot(x.k))}</b> ${esc(x.m.a)} × ${esc(x.m.b)}</div>`).join('')}</div>` : ''}
     <div class="row"><button class="btn" data-act="bookall" ${busy?'disabled':''}>${planArmed ? `Confirmar estes ${plan.length} jogos` : `Ver os ${plan.length} sugeridos`}</button>${planArmed?'<button class="btn ghost" data-act="planoff">Cancelar</button>':''}</div></div>` : ''}
   <p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
-  ${faltam.length ? `<div class="warnbox"><b>Ainda não marcaram:</b> ${faltam.map(esc).join(', ')}<br><button class="link" data-act="copy">Copiar mensagem para o grupo</button></div>` : ''}
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
   ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem para os dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}
   ${semana.length ? `<div class="row"><button class="btn ghost" data-act="msgsemana">Copiar agenda dos próximos 7 dias</button></div>` : ''}`;
@@ -950,7 +958,7 @@ function admChange(t){
 /* ===== Eventos ===== */
 document.addEventListener('click', async e=>{
   const t = e.target.closest('[data-act],[data-tab]'); if (!t) return;
-  if (t.dataset.tab) { tab = t.dataset.tab; if (tab!=='admin' && location.hash==='#admin') history.replaceState(null,'',location.pathname); render(); scrollTo(0,0); return; }
+  if (t.dataset.tab) { tab = t.dataset.tab; campSel = null; agCamp = null; if (tab!=='admin' && location.hash==='#admin') history.replaceState(null,'',location.pathname); render(); scrollTo(0,0); return; }
   const a = t.dataset.act, id = t.dataset.id;
   if (tab==='admin' && adminPass && admClick(a, t)) return;
   if (a==='iam') { me = t.dataset.n; ls.set('fast_nome', me); draft = null; filtro=''; render(); scrollTo(0,0); }
@@ -959,6 +967,7 @@ document.addEventListener('click', async e=>{
   else if (a==='day') { const ks = M.free.filter(k=>k.startsWith(t.dataset.d)); const all = ks.every(k=>draft.has(k)); ks.forEach(k=>all ? draft.delete(k) : draft.add(k)); render(); }
   else if (a==='undo') { draft = new Set(M.disp[me]||[]); render(); }
   else if (a==='save') { const ok = await send({acao:'disponibilidade', nome:me, horarios:[...draft].filter(k=>M.all.includes(k))}, 'Salvo ✓ Seus horários foram guardados.'); if (ok) { draft = null; render(); } }
+  else if (a==='agcamp') { agCamp = t.dataset.c; render(); }
   else if (a==='camp') { campSel = t.dataset.c; render(); }
   else if (a==='sel') { adminSel[id] = t.dataset.k; render(); }
   else if (a==='book') { const m = M.matches.find(x=>x.id===id), cs = common(m).sort((x,y)=>contention(x,m)-contention(y,m)||x.localeCompare(y)), k = cs.includes(adminSel[id]) ? adminSel[id] : cs[0]; if (!k) return;
@@ -969,7 +978,7 @@ document.addEventListener('click', async e=>{
     if (await send({acao:'marcar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data:k.slice(0,10), hora:k.slice(11)}, 'Jogo marcado: '+fmtSlot(k))) { delete adminSel['f'+id]; delete adminSel['fo'+id]; sessionBooked.push(id); render(); } }
   else if (a==='msgpar') { const m = M.matches.find(x=>x.id===id), so = quase(m), n1 = m.a.split(' ')[0], n2 = m.b.split(' ')[0];
     const dl = ks => ks.slice(0,6).map(k=>{ const d = k.slice(0,10); return `${DC[pdate(d).getDay()].toLowerCase()} ${ddmm(d)} ${k.slice(11,13)}h`; }).join(', ');
-    const sem = [m.a, m.b].filter(n=>!M.disp[n]?.size);
+    const sem = [m.a, m.b].filter(n=>!futuro(n));
     let txt;
     const url = location.origin + location.pathname;
     if (sem.length===2) txt = `${n1} e ${n2}, falta vocês marcarem os dias e horários em que podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. Leva 1 minuto: ${url}`;
@@ -998,8 +1007,8 @@ document.addEventListener('click', async e=>{
     if (!/^\d+$/.test(ga) || !/^\d+$/.test(gb)) return toast('Preencha os dois placares.', true);
     if (ga===gb) return toast('Empate não vale: registre com o game extra.', true);
     await send({acao:'placar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, ga:+ga, gb:+gb}, 'Placar salvo!'); }
-  else if (a==='copy') { const n = [...new Set(M.matches.filter(m=>m.status==='marcar').flatMap(m=>[m.a,m.b]).filter(n=>!M.disp[n]?.size))].sort();
-    const txt = `Pessoal, ainda falta marcar os dias e horários em que vocês podem jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}: ${n.join(', ')}.\nLeva 1 minuto: ${location.origin + location.pathname}`;
+  else if (a==='copy') { const c = t.dataset.c; const n = [...new Set(M.matches.filter(m=>m.status==='marcar' && (!c || m.camp===c)).flatMap(m=>[m.a,m.b]).filter(n=>!futuro(n)))].sort();
+    const txt = `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'}${c ? ' · '+c : ''}*\n\nAinda falta marcar os dias e horários em que podem jogar:\n\n${n.map(x=>'• '+x).join('\n')}\n\nLeva 1 minuto: ${location.origin + location.pathname}`;
     try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu para copiar automaticamente.', true); } }
   else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
