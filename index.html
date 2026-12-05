@@ -260,6 +260,7 @@ details{margin-top:10px}
 details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .card.hl{border-color:var(--ok)}
 .force{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+.wk{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}.wk b{display:block;font-size:15px}.wk small{color:var(--mute);font-size:13px}
 .plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
 .btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
@@ -740,7 +741,7 @@ function vAdmJogos(part){
   const plan = plano(ready);
   const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
   const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
-  return `${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta para o WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem para o grupo</button></div>` : ''}
+  return `${semana.length ? `<div class="wk"><span><b>Agenda dos próximos 7 dias</b><small>${semana.length} jogo${semana.length===1?'':'s'} marcado${semana.length===1?'':'s'}</small></span><button class="btn sm" data-act="msgsemana">Copiar</button></div>` : ''}${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta para o WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem para o grupo</button></div>` : ''}
   ${faltam.length ? `<h2>Ainda não marcaram horários</h2>${M.camps.map(c=>{ const ns = faltam.filter(n=>M.players.find(p=>p.nome===n)?.camp===c); return ns.length ? `<div class="warnbox fl2"><b>${esc(c)} · ${ns.length}</b><ul>${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn ghost sm" data-act="copy" data-c="${esc(c)}">Copiar mensagem do ${esc(c)}</button></div>` : ''; }).join('')}` : ''}
   ${faltam.length ? '<h2>Prontos para confirmar</h2>' : ''}
   ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe para cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
@@ -748,8 +749,7 @@ function vAdmJogos(part){
     <div class="row"><button class="btn" data-act="bookall" ${busy?'disabled':''}>${planArmed ? `Confirmar estes ${plan.length} jogos` : `Ver os ${plan.length} sugeridos`}</button>${planArmed?'<button class="btn ghost" data-act="planoff">Cancelar</button>':''}</div></div>` : ''}
   <p class="lead">${ready.length ? `${ready.length} jogo${ready.length===1?'':'s'} com horário em comum. O primeiro horário é o que menos atrapalha os outros jogos.` : 'Nenhum jogo com horário em comum agora.'}</p>
   ${ready.map(m=>bookCard(m, sorted(m))).join('')}
-  ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem para os dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}
-  ${semana.length ? `<div class="row"><button class="btn ghost" data-act="msgsemana">Copiar agenda dos próximos 7 dias</button></div>` : ''}`;
+  ${stuck.length ? `<h2>Sem horário em comum</h2><p class="lead">Veja quem pode quando e mande uma mensagem para os dois.</p>${stuck.map(m=>bookCard(m, [])).join('')}` : ''}`;
 }
 /* Horários livres em que só um dos dois pode. */
 function quase(m){
