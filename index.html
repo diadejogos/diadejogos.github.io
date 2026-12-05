@@ -262,6 +262,7 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .force{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
 .wk{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}.wk b{display:block;font-size:15px}.wk small{color:var(--mute);font-size:13px}
 .plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
+.btn.wa{background:#1fa855;color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:8px}.wai{width:18px;height:18px;flex:none}
 .btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
 .scr{display:flex;align-items:center;gap:10px;margin:4px 0 10px}.scr h2{margin:0}.tor{margin:2px 0 0;color:var(--mute);font-size:14px}
@@ -330,6 +331,12 @@ const msgJogos = (ms, titulo) => {
   const by = {}; ms.slice().sort(bySlot).forEach(m=>(by[m.data] ??= []).push(m));
   return `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'} · ${titulo}*\n` + Object.keys(by).map(d=>`\n*${DIAS[pdate(d).getDay()]} ${ddmm(d)}*\n` + by[d].map(m=>`${m.hora} · ${m.a} × ${m.b} (${m.camp} · ${m.fase})`).join('\n')).join('\n') + `\n\nVeja tudo em ${location.origin + location.pathname}`;
 };
+const WA = '<svg class="wai" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 9.2c.3 2.3 2.4 4.6 5 5.4l1.3-1.1 1.6.8c-.2.9-1 1.6-1.9 1.6-3.6-.3-6.6-3.3-6.9-6.9 0-.9.7-1.7 1.6-1.9l.8 1.6z" fill="currentColor"/></svg>';
+/* Abre o WhatsApp com a mensagem pronta (a pessoa escolhe o grupo ou contato) */
+function enviarWhats(txt){
+  const u = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u;
+}
 async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu para copiar automaticamente.', true); } }
 let agCamp = null, draft = null, showDays = 7, campSel = null, filtro = '';
 let adminPass = ls.get('fast_admin');
@@ -717,7 +724,7 @@ function vAdmJogos(part){
       const quem = k => { const a = M.disp[m.a]?.has(k), b = M.disp[m.b]?.has(k); return a ? `só ${m.a.split(' ')[0]}` : b ? `só ${m.b.split(' ')[0]}` : 'nenhum dos dois'; };
       return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
       ${lista(m.a, so.a)}${lista(m.b, so.b)}
-      <div class="row"><button class="btn ghost" data-act="msgpar" data-id="${esc(m.id)}">Copiar mensagem para os dois</button></div>
+      <div class="row"><button class="btn wa" data-act="msgpar" data-id="${esc(m.id)}">${WA}Enviar no WhatsApp</button></div>
       ${open ? `<div class="force"><p class="note" style="margin-top:0">Use só se os dois já combinaram o horário.</p><div class="row"><select data-act="self" data-id="${esc(m.id)}" aria-label="Horário combinado"><option value="">Escolher horário…</option>${freeFor(m).map(k=>`<option value="${k}" ${k===fk?'selected':''}>${esc(fmtSlot(k))} (${esc(quem(k))})</option>`).join('')}</select>
         <button class="btn" data-act="bookforce" data-id="${esc(m.id)}" ${!fk||busy?'disabled':''}>Confirmar</button></div></div>`
       : `<button class="link" data-act="forceopen" data-id="${esc(m.id)}">Combinaram por fora? Marcar outro horário</button>`}</div>`;
@@ -741,8 +748,8 @@ function vAdmJogos(part){
   const plan = plano(ready);
   const recentes = sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado');
   const semana = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)));
-  return `${semana.length ? `<div class="wk"><span><b>Agenda dos próximos 7 dias</b><small>${semana.length} jogo${semana.length===1?'':'s'} marcado${semana.length===1?'':'s'}</small></span><button class="btn sm" data-act="msgsemana">Copiar</button></div>` : ''}${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta para o WhatsApp.</p><button class="btn" data-act="msgnovos">Copiar mensagem para o grupo</button></div>` : ''}
-  ${faltam.length ? `<h2>Ainda não marcaram horários</h2>${M.camps.map(c=>{ const ns = faltam.filter(n=>M.players.find(p=>p.nome===n)?.camp===c); return ns.length ? `<div class="warnbox fl2"><b>${esc(c)} · ${ns.length}</b><ul>${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn ghost sm" data-act="copy" data-c="${esc(c)}">Copiar mensagem do ${esc(c)}</button></div>` : ''; }).join('')}` : ''}
+  return `${semana.length ? `<div class="wk"><span><b>Agenda dos próximos 7 dias</b><small>${semana.length} jogo${semana.length===1?'':'s'} marcado${semana.length===1?'':'s'}</small></span><button class="btn wa sm" data-act="msgsemana">${WA}Enviar</button></div>` : ''}${recentes.length ? `<div class="card hl"><b>✓ ${recentes.length} jogo${recentes.length===1?'':'s'} confirmado${recentes.length===1?'':'s'} agora</b><p class="note" style="margin-top:4px">Avise o grupo: a mensagem já sai pronta.</p><button class="btn wa" data-act="msgnovos">${WA}Enviar no WhatsApp</button></div>` : ''}
+  ${faltam.length ? `<h2>Ainda não marcaram horários</h2>${M.camps.map(c=>{ const ns = faltam.filter(n=>M.players.find(p=>p.nome===n)?.camp===c); return ns.length ? `<div class="warnbox fl2"><b>${esc(c)} · ${ns.length}</b><ul>${ns.map(n=>`<li>${esc(n)}</li>`).join('')}</ul><button class="btn wa sm" data-act="copy" data-c="${esc(c)}">${WA}Cobrar no WhatsApp</button></div>` : ''; }).join('')}` : ''}
   ${faltam.length ? '<h2>Prontos para confirmar</h2>' : ''}
   ${plan.length>1 ? `<div class="card"><h3>Confirmar todos de uma vez</h3><p class="note" style="margin-top:0">O sistema escolhe para cada jogo um horário em comum, sem dois jogos no mesmo horário e sem ninguém jogando duas vezes no mesmo dia.</p>
     ${planArmed ? `<div class="plan">${plan.map(x=>`<div><b>${esc(fmtSlot(x.k))}</b> ${esc(x.m.a)} × ${esc(x.m.b)}</div>`).join('')}</div>` : ''}
@@ -985,7 +992,7 @@ document.addEventListener('click', async e=>{
     else if (sem.length) { const f = sem[0].split(' ')[0], ok = (sem[0]===m.a ? m.b : m.a).split(' ')[0];
       txt = `${f}, falta você marcar os dias e horários em que pode jogar no ${D.config?.NOME_EVENTO || 'Dia de Jogos'}. ${ok} já marcou os dele, então assim que você marcar os seus dá para fechar o jogo de vocês (${m.fase}): ${url}`; }
     else txt = `${n1} e ${n2}, os horários que vocês marcaram ainda não batem, então o jogo de vocês (${m.fase}) ainda não tem como ser marcado.\n${n1} pode: ${dl(so.a) || 'nenhum horário livre'}\n${n2} pode: ${dl(so.b) || 'nenhum horário livre'}\nSe algum de vocês conseguir um horário do outro, é só incluir no site: ${url}`;
-    copiar(txt, 'Mensagem copiada. É só colar no grupo.'); }
+    enviarWhats(txt); }
   else if (a==='planoff') { planArmed = false; render(); }
   else if (a==='bookall') {
     if (!planArmed) { planArmed = true; render(); return; }
@@ -999,8 +1006,8 @@ document.addEventListener('click', async e=>{
       if (ok) toast(`${itens.length} jogos marcados ✓`);
     } else if (ok) sessionBooked.push(...itens.map(x=>x.id));
     render(); if (ok) celebrar(`${itens.length} jogos marcados!`, 'Agora é só copiar a mensagem e avisar o grupo.', false); }
-  else if (a==='msgnovos') copiar(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'), 'Mensagem copiada. É só colar no grupo.');
-  else if (a==='msgsemana') copiar(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'), 'Agenda copiada. É só colar no grupo.');
+  else if (a==='msgnovos') enviarWhats(msgJogos(sessionBooked.map(id=>M.matches.find(m=>m.id===id)).filter(m=>m && m.status==='marcado'), 'jogos marcados'));
+  else if (a==='msgsemana') enviarWhats(msgJogos(M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7))), 'agenda da semana'));
   else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
   else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou para fila.'); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
@@ -1009,7 +1016,7 @@ document.addEventListener('click', async e=>{
     await send({acao:'placar', senha:adminPass, id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, ga:+ga, gb:+gb}, 'Placar salvo!'); }
   else if (a==='copy') { const c = t.dataset.c; const n = [...new Set(M.matches.filter(m=>m.status==='marcar' && (!c || m.camp===c)).flatMap(m=>[m.a,m.b]).filter(n=>!futuro(n)))].sort();
     const txt = `🎾 *${D.config?.NOME_EVENTO || 'Dia de Jogos'}${c ? ' · '+c : ''}*\n\nAinda falta marcar os dias e horários em que podem jogar:\n\n${n.map(x=>'• '+x).join('\n')}\n\nLeva 1 minuto: ${location.origin + location.pathname}`;
-    try { await navigator.clipboard.writeText(txt); toast('Copiado!'); } catch(err){ toast('Não deu para copiar automaticamente.', true); } }
+    enviarWhats(txt); }
   else if (a==='adminOut') { admView = null; adminPass = null; ls.set('fast_admin', null); tab='me'; history.replaceState(null,'',location.pathname); render(); }
 });
 document.addEventListener('change', e=>{ const t = e.target; if (admChange(t)) return; if (t.dataset.act==='self') { adminSel['f'+t.dataset.id] = t.value; render(); return; } if (t.dataset.act==='selx') { if (t.value) adminSel[t.dataset.id] = t.value; render(); } });
