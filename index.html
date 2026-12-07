@@ -263,7 +263,11 @@ details summary{cursor:pointer;font-weight:600;padding:10px 0}
 .wk{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}.wk b{display:block;font-size:15px}.wk small{color:var(--mute);font-size:13px}
 .plan{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:15px}.plan div{padding:4px 0}
 .btn.wa{background:transparent;border:1px solid var(--line);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:8px}.wai{width:18px;height:18px;flex:none;color:#1a9e4f}
-.mc:has(.waic){grid-template-columns:70px minmax(0,1fr) 44px}
+.mc:has(.acts){grid-template-columns:70px minmax(0,1fr) auto}.acts{display:flex;gap:6px}.waic.more{font-size:20px;font-weight:700;color:var(--mute)}
+.gmenu{grid-column:1/-1;border-top:1px solid var(--line);padding-top:4px;text-align:right}.link.danger{color:var(--acc)}
+.modal{position:fixed;inset:0;z-index:15;background:rgba(24,24,27,.35);display:grid;place-items:center;padding:16px;animation:fadein .2s ease}
+.mbox{background:var(--card);border-radius:18px;padding:20px;width:min(380px,100%);box-shadow:0 20px 50px rgba(0,0,0,.2);animation:rise .25s ease-out}.mbox h3{font-size:20px;margin-bottom:6px}.mbox p{margin:0 0 6px;color:var(--mute)}.mbox .row{margin-top:14px}.mbox .row .btn{flex:1}
+.btn.danger{background:var(--acc);color:#fff}
 .waic{border:1px solid var(--line);background:var(--card);border-radius:10px;width:44px;height:44px;display:grid;place-items:center;flex:none;margin-left:auto}
 .btn.sm{min-height:40px;padding:8px 14px}
 .back{border:0;background:none;padding:8px 0;font-weight:600;color:var(--mute);min-height:44px}
@@ -341,7 +345,7 @@ function enviarWhats(txt){
   const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u;
 }
 async function copiar(txt, ok){ try { await navigator.clipboard.writeText(txt); toast(ok || 'Copiado!'); } catch(e){ toast('Não deu para copiar automaticamente.', true); } }
-let agCamp = null, draft = null, showDays = 7, campSel = null, filtro = '';
+let unbookAsk = null, unbooked = null, agCamp = null, draft = null, showDays = 7, campSel = null, filtro = '';
 let adminPass = ls.get('fast_admin');
 const adminSel = {};
 let busy = false;
@@ -536,6 +540,16 @@ function render(){
   $('#tabAdmin').hidden = !(adminPass || tab==='admin');
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on', b.dataset.tab===tab));
   $('#app').innerHTML = tab==='agenda' ? vAgenda() : tab==='tabela' ? vTabela() : tab==='admin' ? vAdmin() : vMe();
+  $('#modal')?.remove();
+  if (unbookAsk || unbooked) {
+    const el = document.createElement('div'); el.className = 'modal'; el.id = 'modal';
+    if (unbookAsk) { const m = M.matches.find(x=>x.id===unbookAsk);
+      el.innerHTML = m && m.slot ? `<div class="mbox" role="dialog" aria-modal="true"><h3>Desmarcar este jogo?</h3><p><b>${esc(m.a)} × ${esc(m.b)}</b><br>${esc(fmtSlot(m.slot))} · ${esc(m.camp)} · ${esc(m.fase)}</p><p>O horário fica livre e o jogo volta para <b>Confirmar horários</b>. Os horários que os jogadores marcaram continuam salvos.</p><div class="row"><button class="btn ghost" data-act="unbookno">Cancelar</button><button class="btn danger" data-act="unbookyes" ${busy?'disabled':''}>${busy?'Desmarcando…':'Desmarcar'}</button></div></div>` : '';
+    } else { const u = unbooked;
+      el.innerHTML = `<div class="mbox" role="dialog" aria-modal="true"><h3>Jogo desmarcado</h3><p><b>${esc(u.a)} × ${esc(u.b)}</b><br>${esc(fmtSlot(u.data+' '+u.hora))} ficou livre.</p><div class="row"><button class="btn wa" data-act="waunbook">${WA}Avisar no WhatsApp</button></div><div class="row"><button class="btn ghost" data-act="remarcar">Remarcar agora</button><button class="btn ghost" data-act="unbookno">Fechar</button></div></div>`;
+    }
+    if (el.innerHTML) document.body.appendChild(el);
+  }
   $('#savebar')?.remove();
   setTimeout(checarComemoracao, 400);
   if (tab==='me' && me && draft && !sameSet(draft, M.disp[me]||new Set())) {
@@ -645,7 +659,7 @@ function vAgenda(){
 function vAgendaLista(ms){
   if (!ms.length) return `<h2>Agenda</h2><div class="empty"><svg viewBox="0 0 220 60" aria-hidden="true"><line x1="10" y1="52" x2="210" y2="52" stroke="var(--line)" stroke-width="3" stroke-linecap="round"/><g class="roll"><g class="sp"><circle cx="30" cy="40" r="12" fill="#d7e83a"/><path d="M20 33c5 3 5 11 0 14M40 33c-5 3-5 11 0 14" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g></g></svg></div><p class="lead" style="text-align:center">Nenhum jogo marcado ainda. Quando o organizador confirmar, aparece aqui.</p>`;
   const by = {}; ms.forEach(m=>(by[m.data] ??= []).push(m));
-  return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div>${adminPass ? `<button class="waic" data-act="wajogo" data-id="${esc(m.id)}" aria-label="Enviar este jogo no WhatsApp">${WA}</button>` : ''}</div>`).join('')}`).join('');
+  return Object.keys(by).map(d=>`<p class="sec">${esc(dayName(d))} · ${esc(ddmm(d))}</p>${by[d].map(m=>`<div class="mc"><div class="when"><b>${esc(m.hora)}</b></div><div><div class="vs">${esc(m.a)} × ${esc(m.b)}</div><small>${esc(m.camp)} · ${esc(m.fase)}</small></div>${adminPass ? `<div class="acts"><button class="waic" data-act="wajogo" data-id="${esc(m.id)}" aria-label="Enviar este jogo no WhatsApp">${WA}</button><button class="waic more" data-act="gmenu" data-id="${esc(m.id)}" aria-label="Mais opções" aria-expanded="${!!adminSel['menu'+m.id]}">⋯</button></div>` : ''}${adminPass && adminSel['menu'+m.id] ? `<div class="gmenu"><button class="link danger" data-act="unbook" data-id="${esc(m.id)}">Desmarcar jogo</button></div>` : ''}</div>`).join('')}`).join('');
 }
 
 function vTabela(){
@@ -746,7 +760,7 @@ function vAdmJogos(part){
     return `<div class="card"><div class="meta">${esc(m.camp)} · ${esc(m.fase)} · ${esc(fmtSlot(m.slot))}</div><h3>${esc(m.a)} × ${esc(m.b)}</h3>
     <div class="sgrid">${[['ga',m.a,m.ga],['gb',m.b,m.gb]].map(([k,n,v])=>`<label for="${k}-${esc(m.id)}">${esc(n)}</label><div class="stp"><button class="x" data-act="inc" data-for="${k}-${esc(m.id)}" data-d="-1" aria-label="Menos">−</button><input inputmode="numeric" id="${k}-${esc(m.id)}" value="${v??''}" placeholder="0"><button class="x" data-act="inc" data-for="${k}-${esc(m.id)}" data-d="1" aria-label="Mais">+</button></div>`).join('')}</div>
     <div class="row"><button class="btn" data-act="score" data-id="${esc(m.id)}" ${busy?'disabled':''}>Salvar placar (${u})</button>
-    ${m.status==='marcado' ? `<button class="btn ghost" data-act="unbook" data-id="${esc(m.id)}">${adminSel['un'+m.id]?'Confirmar desmarcar':'Desmarcar'}</button>` : ''}</div></div>`;
+    ${m.status==='marcado' ? `<button class="btn ghost" data-act="unbook" data-id="${esc(m.id)}">Desmarcar jogo</button>` : ''}</div></div>`;
   };
 
   if (part==='placar') return `${booked.map(scoreCard).join('') || '<p class="lead">Nenhum jogo marcado esperando placar.</p>'}
@@ -1016,7 +1030,14 @@ document.addEventListener('click', async e=>{
   else if (a==='msgsemana') { const ms = M.matches.filter(m=>m.status==='marcado' && m.data < ymd(addDays(new Date(),7)) && (!agCamp || agCamp==='todos' || m.camp===agCamp)); enviarWhats(msgJogos(ms, 'agenda da semana' + (agCamp && agCamp!=='todos' ? ' · '+agCamp : ''))); }
   else if (a==='wajogo') { const m = M.matches.find(x=>x.id===id); if (m && m.slot) enviarWhats(msgJogo(m)); }
   else if (a==='inc') { const el = document.getElementById(t.dataset.for); el.value = Math.max(0, (parseInt(el.value,10)||0) + (+t.dataset.d)); }
-  else if (a==='unbook') { if (!adminSel['un'+id]) { adminSel['un'+id]=1; render(); return; } delete adminSel['un'+id]; await send({acao:'desmarcar', senha:adminPass, id}, 'Jogo desmarcado. Ele voltou para fila.'); }
+  else if (a==='gmenu') { adminSel['menu'+id] = !adminSel['menu'+id]; render(); }
+  else if (a==='unbook') { unbookAsk = id; render(); }
+  else if (a==='unbookno') { unbookAsk = null; unbooked = null; render(); }
+  else if (a==='unbookyes') { const m = M.matches.find(x=>x.id===unbookAsk); if (!m || !m.slot) { unbookAsk = null; return render(); }
+    const snap = {id:m.id, camp:m.camp, fase:m.fase, a:m.a, b:m.b, data:m.data, hora:m.hora};
+    if (await send({acao:'desmarcar', senha:adminPass, id:m.id}, null)) { unbookAsk = null; unbooked = snap; delete adminSel['menu'+m.id]; sessionBooked = sessionBooked.filter(x=>x!==m.id); render(); } }
+  else if (a==='waunbook') { const u = unbooked; if (u) enviarWhats(`❌ *Jogo desmarcado · ${u.camp}*\n${DIAS[pdate(u.data).getDay()]} ${ddmm(u.data)} · ${u.hora}\n${u.a} × ${u.b} (${u.fase})\nVamos remarcar em breve.`); }
+  else if (a==='remarcar') { unbooked = null; tab = 'admin'; admView = {k:'conf', camp:null}; ed = null; history.replaceState(null,'',location.pathname+'#admin'); render(); scrollTo(0,0); }
   else if (a==='score') { const m = M.matches.find(x=>x.id===id); const ga = document.getElementById('ga-'+id).value.trim(), gb = document.getElementById('gb-'+id).value.trim();
     if (!/^\d+$/.test(ga) || !/^\d+$/.test(gb)) return toast('Preencha os dois placares.', true);
     if (ga===gb) return toast('Empate não vale: registre com o game extra.', true);
